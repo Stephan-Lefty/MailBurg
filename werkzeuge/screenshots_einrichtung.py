@@ -165,7 +165,13 @@ def main() -> int:
 
     from mailburg.ui import farben
 
-    anwendung = QApplication.instance() or QApplication([])
+    # Über ``anwendung_holen``: Nur so bekommt auch dieses
+    # Werkzeug die deutsche Qt-Übersetzung. Sonst misst es
+    # »Cancel« statt »Abbrechen« – also kürzere Knöpfe, als
+    # der Anwender vor sich hat.
+    from mailburg.ui.app import anwendung_holen
+
+    anwendung = anwendung_holen()
     # Dieselben drei Zeilen wie beim Start des Fensters – sonst sähe das
     # Bild anders aus als das Programm.
     anwendung.setStyleSheet(farben.bereichsrahmen())

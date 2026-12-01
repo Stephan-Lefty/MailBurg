@@ -332,8 +332,23 @@ class Index:
 
         **Genau einmal, beim ersten Öffnen nach der Aktualisierung.**
         Danach gibt es die Spalte, der Zweig läuft nicht mehr an.
-        Gemessen an 600.000 Zeilen: 0,7 Sekunden für Spalte, Füllen
-        und Index zusammen.
+
+        **Wie lange es dauert, hängt am Rechner – und die Zahl, die
+        hier stand, war irreführend.** Gemessen waren 0,7 Sekunden
+        an einer selbstgebauten Tabelle mit acht Spalten und 140 MB
+        auf einer lokalen NVMe. Am 2026-12-01 lief dieselbe
+        Migration auf dem Firmenserver gegen einen Index von
+        7,26 GB – und blockierte dabei den Dienst so lange, dass die
+        Weboberfläche »timed out« meldete und die Zugänge »database
+        is locked«. Von außen sah das aus wie ein kaputter Server.
+
+        *Ein Testdatensatz, der nicht aussieht wie die Wirklichkeit,
+        misst sie nicht* – und eine daraus gewonnene Zahl
+        weiterzugeben ist schlimmer, als gar keine zu nennen: Sie
+        verleitet dazu, im laufenden Betrieb zu aktualisieren.
+
+        **Deshalb steht hier keine Zahl mehr.** Wer aktualisiert,
+        tut es außerhalb der Arbeitszeit.
         """
         befehl = self.NACHTRAEGLICH_FUELLEN.get((tabelle, spalte))
         if befehl:

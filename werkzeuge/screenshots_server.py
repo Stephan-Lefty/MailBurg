@@ -162,7 +162,13 @@ class Knipser:
         from PySide6.QtWidgets import QApplication
 
         self.adresse = adresse
-        self.anwendung = QApplication.instance() or QApplication([])
+        # Über ``anwendung_holen``: Nur so bekommt auch dieses
+        # Werkzeug die deutsche Qt-Übersetzung. Sonst misst es
+        # »Cancel« statt »Abbrechen« – also kürzere Knöpfe, als
+        # der Anwender vor sich hat.
+        from mailburg.ui.app import anwendung_holen
+
+        self.anwendung = anwendung_holen()
         self.blick = QWebEngineView()
         self.blick.resize(BREITE, HOEHE)
         self.blick.show()

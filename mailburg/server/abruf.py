@@ -135,12 +135,28 @@ def _pause_lesen(roh: str) -> tuple[uhrzeit | None, uhrzeit | None]:
         return None, None
 
 
+def _komma(zahl: float) -> str:
+    """Eine Sekundenzahl, wie sie im Deutschen geschrieben wird.
+
+    **Ein Punkt als Dezimaltrennzeichen ist im Deutschen falsch** und
+    fällt ausgerechnet dort auf, wo sonst jedes Wort stimmt. Stephan
+    am 2026-12-01 in der ersten Meldung dieser Art: »0.4 Sekunden«.
+
+    Nicht über ``locale``: Das hängt an den Einstellungen des
+    Rechners, und ein Dienst läuft als LocalSystem mit der
+    Spracheinstellung, die Windows ihm gibt – auf einem deutschen
+    Server kann das durchaus Englisch sein. MailBurg spricht
+    Deutsch, unabhängig davon, wie der Rechner eingerichtet ist.
+    """
+    return f"{zahl:.1f}".replace(".", ",")
+
+
 def _uhrzeit_lesen(roh: str) -> uhrzeit | None:
     """»06:00« als Uhrzeit, oder ``None``.
 
     Dieselbe Haltung wie bei der Pause: Was sich nicht lesen lässt,
     gilt als »nicht eingestellt«. Ein Tippfehler schaltet das
-    Vorwärmen ab – er darf nicht den Dienst anhalten.
+    Vorladen ab – er darf nicht den Dienst anhalten.
     """
     roh = (roh or "").strip()
     if not roh:
@@ -365,12 +381,12 @@ class Schleife:
                 archiv.index.search("", limit=50)
         except Exception as fehler:  # noqa: BLE001
             self._melden(
-                f"Vorwärmen fehlgeschlagen: {fehler}", fehler=True)
+                f"Vorladen des Suchindex fehlgeschlagen: {fehler}", fehler=True)
             return False
 
         dauer = time.monotonic() - begonnen
         self._melden(
-            f"Suchindex vorgewärmt in {dauer:.1f} Sekunden. "
+            f"Suchindex vorgeladen in {_komma(dauer)} Sekunden. "
             f"Der erste Zugriff danach sollte sofort antworten."
         )
         return True

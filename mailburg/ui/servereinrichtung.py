@@ -86,6 +86,10 @@ KNOEPFE = {
         "Abruf einrichten …",
         "Wie oft der Dienst Post holt – und wann er dabei Ruhe gibt.",
     ),
+    "vorwaermen": (
+        "Vorladen einrichten …",
+        "Den Suchindex morgens anfassen, bevor der Erste im Büro sucht.",
+    ),
     "nachsehen": (
         "Nach Updates sehen",
         "Fragt GitHub, ob eine neuere Fassung veröffentlicht ist.",
@@ -94,6 +98,39 @@ KNOEPFE = {
         "Update installieren",
         "Lädt die neue Fassung und spielt sie ein. Der Dienst wird dabei "
         "einmal angehalten.",
+    ),
+}
+
+#: Wie die Knöpfe heißen, wenn die Sache bereits steht.
+#:
+#: **»Einrichten« neben einem grünen Haken ist irreführend.** Es liest
+#: sich wie eine Aufforderung, etwas zu wiederholen, das längst getan
+#: ist – und wer den Knopf deshalb nicht drückt, findet die Einstellung
+#: nie. Stephan am 2026-12-01 auf dem Firmenserver, als er das
+#: Vorwärmen suchte: *»Bei Klick auf Dienst einrichten passiert
+#: nichts.«* Der richtige Knopf war gar nicht da.
+#:
+#: Was hier fehlt, behält seine Beschriftung aus :data:`KNOEPFE`.
+AENDERN = {
+    "abruf": (
+        "Abruf ändern …",
+        "Takt und Ruhezeit des Abrufs neu festlegen.",
+    ),
+    "vorwaermen": (
+        "Vorladen ändern …",
+        "Die Uhrzeit ändern oder das Vorladen abschalten.",
+    ),
+    "zugang": (
+        "Zugänge ändern …",
+        "Wer sich anmelden darf – hinzufügen, ändern, entfernen.",
+    ),
+    "tresor": (
+        "Tresor ändern …",
+        "Passwörter nachtragen oder den Hauptschlüssel erneuern.",
+    ),
+    "archiv": (
+        "Anderes Archiv …",
+        "Einen anderen Archivordner ausliefern.",
     ),
 }
 
@@ -132,6 +169,14 @@ class Zeile(QWidget):
 
         if befund.abhilfe and befund.abhilfe in KNOEPFE:
             beschriftung, erklaerung = KNOEPFE[befund.abhilfe]
+            # **Steht alles, heißt der Knopf »ändern« und nicht
+            # »einrichten«.** Ein Knopf »Abruf einrichten …« neben
+            # einem grünen Haken liest sich wie eine Aufforderung,
+            # etwas zu wiederholen, das längst getan ist – und wer
+            # ihn deshalb nicht drückt, findet die Einstellung nie.
+            if befund.lage is einrichtung.Lage.GUT:
+                beschriftung, erklaerung = AENDERN.get(
+                    befund.abhilfe, (beschriftung, erklaerung))
             knopf = QPushButton(beschriftung)
             knopf.setToolTip(erklaerung)
             knopf.clicked.connect(lambda: handeln(befund.abhilfe))
@@ -557,6 +602,8 @@ class Einrichtungsfenster(QMainWindow):
             self._tresor()
         elif was == "abruf":
             self._abruf()
+        elif was == "vorwaermen":
+            self._vorladen()
         elif was == "nachsehen":
             self._nach_updates_sehen()
         elif was == "aktualisieren":
@@ -1033,33 +1080,64 @@ class Einrichtungsfenster(QMainWindow):
             if not gut:
                 return
 
-        # **Getrennt vom Takt gefragt, und auch wenn der Abruf aus
-        # ist.** Vorgewärmt wird der Suchindex; den gibt es auch auf
-        # einem Server, der seine Post von anderswo bekommt.
-        vorwaermen, gut = QInputDialog.getText(
-            self, "Morgens vorwärmen?",
-            "Bei großen Archiven dauert der erste Seitenaufruf am Tag "
-            "eine halbe Minute,\njeder weitere antwortet sofort. Wer "
-            "hier eine Uhrzeit vor Dienstbeginn\neinträgt, nimmt dem "
+        # **Hier wird nicht mehr nach dem Vorladen gefragt.** Bis zum
+        # 2026-12-01 war es die dritte Frage dieses Dialogs – und
+        # damit unauffindbar für jeden, der den Abruf längst
+        # eingerichtet hatte. Es hat jetzt eine eigene Zeile in der
+        # Prüfliste und einen eigenen Knopf; die Frage steht in
+        # ``_vorladen``.
+        self.umgebung.abruf = takt
+        self.umgebung.abrufpause = pause.strip()
+
+        self._melden(
+            f"Abruf: alle {takt} Minuten" if takt else "Abruf: aus"
+        )
+        self._schreiben_und_melden()
+
+    def _vorladen(self) -> None:
+        """Wann der Suchindex morgens gelesen wird, bevor jemand sucht.
+
+        **Ein eigener Dialog, eine einzige Frage.** Stephan am
+        2026-12-01, nachdem er die Einstellung auf dem Firmenserver
+        nicht gefunden hatte: *»Und dann sollte ja auch der Knopf da
+        sein! Für das Vorladen.«*
+
+        Die Einstellung gehört ohnehin nicht zum Abruf: Gelesen wird
+        der Suchindex, und den gibt es auch auf einem Server, der
+        seine Post von anderswo bekommt.
+        """
+        from PySide6.QtWidgets import QInputDialog
+
+        self.umgebung = self._aus_den_feldern()
+        wann, gut = QInputDialog.getText(
+            self, "Suchindex vorladen",
+            "Bei großen Archiven dauert die erste Suche am Tag eine "
+            "halbe Minute,\njede weitere antwortet sofort. Wer hier "
+            "eine Uhrzeit vor Dienstbeginn\neinträgt, nimmt dem "
             "Ersten im Büro das Warten ab.\n\n"
             "Format HH:MM, etwa 06:00. Leer lassen heißt: nicht "
-            "vorwärmen.\n\n"
+            "vorladen.\n\n"
             "Die gemessene Dauer steht danach im Ereignisprotokoll.",
             text=self.umgebung.vorwaermen or "",
         )
         if not gut:
             return
 
-        self.umgebung.abruf = takt
-        self.umgebung.abrufpause = pause.strip()
-        self.umgebung.vorwaermen = vorwaermen.strip()
-
+        self.umgebung.vorwaermen = wann.strip()
         self._melden(
-            f"Abruf: alle {takt} Minuten" if takt else "Abruf: aus"
+            f"Suchindex vorladen: täglich um {self.umgebung.vorwaermen}"
+            if self.umgebung.vorwaermen else "Suchindex vorladen: aus"
         )
-        if self.umgebung.vorwaermen:
-            self._melden(
-                f"Vorwärmen: täglich um {self.umgebung.vorwaermen}")
+        self._schreiben_und_melden()
+
+    def _schreiben_und_melden(self) -> None:
+        """Die Einstellungen wegschreiben und sagen, was nun zu tun ist.
+
+        **An einer Stelle**, weil zwei Dialoge dasselbe tun – und der
+        Satz über den nötigen Neustart sonst beim zweiten vergessen
+        würde. Genau so sind in diesem Projekt schon mehrfach zwei
+        Wege auseinandergelaufen.
+        """
         try:
             for zeile in einrichtung.variablen_setzen(self.umgebung):
                 self._melden(f"  {zeile}")
@@ -1068,8 +1146,8 @@ class Einrichtungsfenster(QMainWindow):
             return
 
         self._melden(
-            "Der Dienst liest den Takt beim Starten – bitte einmal "
-            "anhalten und starten."
+            "Der Dienst liest das beim Starten – bitte einmal anhalten "
+            "und starten."
         )
         self.auffrischen()
 
@@ -1141,11 +1219,16 @@ def starten() -> int:
     """Einstieg für ``mailburg-server-einrichten`` und die .exe."""
     import sys
 
-    from PySide6.QtWidgets import QApplication
-
     from mailburg.ui import farben
+    from mailburg.ui.app import anwendung_holen
 
-    anwendung = QApplication.instance() or QApplication(sys.argv)
+    # **Über ``anwendung_holen`` und nicht selbst gebaut.** Hier stand
+    # bis zum 2026-11-27 ein eigenes ``QApplication(sys.argv)`` – und
+    # damit fehlte die deutsche Qt-Übersetzung, die ``ui/app.py`` seit
+    # dem 30.08. lädt. Im Updatedialog des Firmenservers standen
+    # deshalb »Yes« und »No« unter einer sonst durchweg deutschen
+    # Frage. Gemeldet von Stephan.
+    anwendung = anwendung_holen(sys.argv)
     # Dieselben drei Zeilen wie in ``ui/app.py``: Alle Farben kommen aus
     # der Systempalette, sonst sitzt das Fenster im dunklen Thema falsch.
     anwendung.setStyleSheet(farben.bereichsrahmen())

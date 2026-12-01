@@ -186,10 +186,7 @@ def main(argv: list[str] | None = None) -> int:
     # gemeldet.
     QApplication.setDesktopFileName("de.stephanlefty.MailBurg")
 
-    anwendung = QApplication(argv)
-    # Muss am Objekt hängen bleiben: Ein Übersetzer, auf den niemand mehr
-    # zeigt, wird weggeräumt – und die Knöpfe stehen wieder auf Englisch.
-    anwendung._uebersetzer = _deutsch(anwendung)
+    anwendung = anwendung_holen(argv)
     # **Kein Anzeigename.** Qt hängt ihn jedem Fenstertitel an, und die
     # Fenster nennen das Programm bereits selbst - heraus kam
     # "MailBurg – Mailarchiv - MailBurg". Am 2026-08-28 in der gepackten
@@ -351,6 +348,45 @@ def _deutsch(anwendung):
             anwendung.installTranslator(uebersetzer)
             return uebersetzer
     return None
+
+
+def anwendung_holen(argv=None):
+    """Die ``QApplication`` – mit deutschen Knöpfen, an jedem Einstieg.
+
+    **MailBurg hat mehr als einen Einstieg**, und genau das war der
+    Fehler: ``mailburg-gui`` lud die Qt-Übersetzung seit dem
+    2026-08-30, das Einrichtungsfenster des Servers baute sich seine
+    eigene ``QApplication`` und bekam sie nie. Dort standen deshalb
+    »Yes« und »No« unter einer sonst durchweg deutschen Frage.
+
+    Gemeldet von Stephan am 2026-11-27 aus dem Updatedialog auf dem
+    Firmenserver – *»Schau mal auf deine Buttons«*. Dasselbe Muster
+    wie beim Wappen, beim doppelt geöffneten Anhang und bei der
+    AppStream-Datei: **Zwei Wege, einer nachgezogen, der andere
+    nicht.**
+
+    Deshalb gibt es diese Funktion. Wer eine Oberfläche startet, holt
+    sich die Anwendung hier und nirgends sonst; ein Wächtertest hält
+    das fest. Das gilt auch für die Werkzeuge – ``lesbarkeit.py``
+    maß sonst »Cancel« statt »Abbrechen« und damit kürzere Knöpfe,
+    als der Anwender vor sich hat.
+    """
+    from PySide6.QtWidgets import QApplication
+
+    vorhanden = QApplication.instance()
+    if vorhanden is not None:
+        # Schon da – dann hat sie den Übersetzer entweder bekommen
+        # oder wurde an uns vorbei gebaut. Nachrüsten statt annehmen.
+        if getattr(vorhanden, "_uebersetzer", None) is None:
+            vorhanden._uebersetzer = _deutsch(vorhanden)
+        return vorhanden
+
+    neue = QApplication(list(argv) if argv is not None else [])
+    # Muss am Objekt hängen bleiben: Ein Übersetzer, auf den niemand
+    # mehr zeigt, wird weggeräumt – und die Knöpfe stehen wieder auf
+    # Englisch.
+    neue._uebersetzer = _deutsch(neue)
+    return neue
 
 
 def _uebersetzungsorte() -> list[str]:

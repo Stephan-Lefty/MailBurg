@@ -285,7 +285,13 @@ def pruefen() -> list[str]:
 
     from mailburg.ui import farben
 
-    anwendung = QApplication.instance() or QApplication([])
+    # Über ``anwendung_holen``: Nur so bekommt auch dieses
+    # Werkzeug die deutsche Qt-Übersetzung. Sonst misst es
+    # »Cancel« statt »Abbrechen« – also kürzere Knöpfe, als
+    # der Anwender vor sich hat.
+    from mailburg.ui.app import anwendung_holen
+
+    anwendung = anwendung_holen()
     anwendung.setStyle("Fusion")
     farben.auswahlfelder_verbreitern(anwendung)
 
@@ -852,7 +858,13 @@ def alle_groessen() -> list[str]:
     """Prüft jede Fenstergröße bei jeder einstellbaren Schriftgröße."""
     from PySide6.QtWidgets import QApplication
 
-    anwendung = QApplication.instance() or QApplication([])
+    # Über ``anwendung_holen``: Nur so bekommt auch dieses
+    # Werkzeug die deutsche Qt-Übersetzung. Sonst misst es
+    # »Cancel« statt »Abbrechen« – also kürzere Knöpfe, als
+    # der Anwender vor sich hat.
+    from mailburg.ui.app import anwendung_holen
+
+    anwendung = anwendung_holen()
     ursprung = anwendung.font().pointSize()
 
     gesammelt: list[str] = []

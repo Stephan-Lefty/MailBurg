@@ -9,7 +9,76 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
-## [1.9.0] – 2026-11-27
+## [1.9.1] – 2026-12-01
+
+**Noch am selben Tag, und der Grund steht in der Liste.** Die 1.9.0
+brachte eine Einstellung für Serverbetreiber – den Suchindex morgens
+vorladen, damit der Erste im Büro nicht wartet. Beim Einrichten auf
+dem Firmenserver zeigte sich: **Sie war im Fenster gar nicht
+erreichbar.** Wer den Abruf einmal eingerichtet hatte, kam an den
+Dialog nicht mehr heran, in dem sie steckte. Geholfen hat am Ende
+ein Registry-Block in PowerShell, und das ist für ein Programm, das
+man über ein Fenster einrichtet, keine Antwort.
+
+### Behoben
+
+- **Einstellungen lassen sich im Serverfenster auch dann ändern,
+  wenn sie bereits stehen.** Die Prüfliste war als Mängelliste
+  gebaut: Jeder Knopf behob einen Mangel, und wo kein Mangel war,
+  gab es keinen Knopf. Eine funktionierende Einstellung ist aber
+  kein erledigter Mangel, sondern ein Zustand, den man ändern können
+  muss.
+
+  Betroffen waren Abruf, Zugänge, Tresor und Archiv. Sie tragen
+  jetzt auch bei grünem Haken einen Knopf – beschriftet mit
+  *ändern*, nicht mit *einrichten*: Ein »Abruf einrichten …« neben
+  einem Haken liest sich wie eine Aufforderung, etwas zu
+  wiederholen, das längst getan ist.
+
+- **Das Vorladen des Suchindex hat eine eigene Zeile und einen
+  eigenen Knopf.** Bisher war es die dritte Frage im Abruf-Dialog –
+  wer es ändern wollte, musste erst Takt und Ruhezeit
+  durchbestätigen und es überhaupt dort vermuten. Es gehört ohnehin
+  nicht zum Abruf: Gelesen wird der Suchindex, und den gibt es auch
+  auf einem Server, der seine Post von anderswo bekommt.
+
+  Steht dort eine Uhrzeit, die der Dienst nicht lesen kann, sagt die
+  Zeile das jetzt. Vorher war sie grün, und der Dienst lud nie vor.
+
+- **Die Knöpfe im Server-Einrichtungsfenster sind deutsch.** Dort
+  standen »Yes« und »No« unter einer sonst durchweg deutschen Frage.
+  Die Standardknöpfe kommen von Qt und werden nur mit geladener
+  Übersetzung deutsch – das tat bisher allein das Hauptfenster,
+  während das Einrichtungsfenster sich seine eigene Anwendung baute.
+
+  Dasselbe traf die Werkzeuge, und dort war es mehr als Kosmetik:
+  Die Lesbarkeitsprüfung maß »Cancel« statt »Abbrechen«, also
+  kürzere Beschriftungen, als der Anwender vor sich hat.
+
+- **»0,4 Sekunden« statt »0.4 Sekunden«.** Ein Punkt als
+  Dezimaltrennzeichen ist im Deutschen falsch und fällt ausgerechnet
+  dort auf, wo sonst jedes Wort stimmt.
+
+### Geändert
+
+- **Aus »vorwärmen« wurde »Suchindex vorladen«.** Beschreibt
+  dasselbe, sagt aber, worum es geht.
+
+### Hinweis für Serverbetreiber
+
+Die Migration der 1.9.0 – das Nachtragen der neuen Sortierspalte –
+läuft beim ersten Start nach dem Update und **sperrt dabei die
+Datenbank**. Bei einem Index von mehreren Gigabyte dauert das
+Minuten, in denen die Weboberfläche nicht antwortet und das
+Einrichtungsfenster »database is locked« meldet. Das sieht aus wie
+ein Ausfall und ist Arbeit.
+
+Im CHANGELOG der 1.9.0 stand dazu »eine knappe Sekunde«. Diese Zahl
+war an einer kleinen Testdatenbank gemessen und für ein echtes
+Archiv irreführend; sie ist entfernt. **Wer einen Server betreibt,
+aktualisiert außerhalb der Arbeitszeit.**
+
+## [1.9.0] – 2026-12-01
 
 **Die Fassung, die aus einem fremden Rechner entstanden ist.** MailBurg
 wird Bestandteil von GuideOS. Zur Probe wurde es in einer frischen
@@ -213,8 +282,10 @@ sie vorfinden, ohne sie gesucht zu haben.
   verschwindet nicht: Was im Archiv liegt, muss auffindbar bleiben.
 
   Bestehende Archive bekommen die Angabe beim ersten Start
-  nachgetragen, ohne Neuaufbau – bei einer halben Million Mails eine
-  knappe Sekunde.
+  nachgetragen, ohne Neuaufbau. **Wie lange das dauert, hängt am
+  Rechner** – bei einem Index von mehreren Gigabyte sind es Minuten,
+  und währenddessen antwortet der Dienst nicht. Wer einen Server
+  betreibt, aktualisiert deshalb außerhalb der Arbeitszeit.
 
 - **Die Statusseite summiert die Mailgrößen nicht mehr über einen
   vollen Tabellenscan.** Ein eigener Index macht daraus einen Lauf
@@ -4159,6 +4230,7 @@ Erste Fassung. Der Unterbau steht; Oberfläche und IMAP fehlen noch.
 - [RECHTLICHES.md](RECHTLICHES.md) zur Rechtslage in Deutschland, Österreich und
   der Schweiz.
 
+[1.9.1]: https://github.com/Stephan-Lefty/MailBurg/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/Stephan-Lefty/MailBurg/compare/v1.8.5...v1.9.0
 [1.8.5]: https://github.com/Stephan-Lefty/MailBurg/compare/v1.8.4...v1.8.5
 [1.8.4]: https://github.com/Stephan-Lefty/MailBurg/compare/v1.8.3...v1.8.4

@@ -83,6 +83,32 @@ class Befund:
     abhilfe: str | None = None
     einzelheiten: str = ""
 
+    aenderbar: bool = False
+    """Ob die Abhilfe auch angeboten wird, wenn alles in Ordnung ist.
+
+    **Eine funktionierende Einstellung ist kein erledigter Mangel.**
+    Bis zum 2026-12-01 hingen die Knöpfe allein an der Lage: Stand
+    eine Zeile auf ``Lage.GUT``, gab es keine Abhilfe und damit
+    keinen Knopf. Für »Pakete nachrüsten« ist das richtig – für
+    »Abruf einrichten« nicht.
+
+    Aufgefallen, als Stephan auf dem Firmenserver das Vorwärmen
+    eintragen wollte. Der Abruf stand dort seit Oktober, also gab es
+    keinen Knopf mehr – und die neue Einstellung der 1.9.0 steckt in
+    genau diesem Dialog. Sie war damit ausgerechnet für die
+    unerreichbar, die sie brauchen. Geholfen hat am Ende ein
+    Registry-Block in PowerShell.
+
+    Seine Vorgabe danach, wörtlich: *»Und es muss in der GUI
+    erscheinen, nicht über das Terminal!«* Dieselbe wie beim
+    Nachrüstdialog vom 25.11.: Wer einen Server über ein Fenster
+    einrichtet, muss ihn auch über das Fenster ändern können.
+
+    Die Liste heißt »Was geprüft wird« und war als Mängelliste
+    gebaut. Dieses Feld trennt die beiden Sorten Zeile – was hier
+    ``True`` steht, ist eine Einstellung und bleibt erreichbar.
+    """
+
 
 @dataclass
 class Umgebung:
@@ -268,7 +294,11 @@ def pruefe_archiv(wo: Path | None) -> Befund:
             abhilfe="archiv",
             einzelheiten="Erwartet wird ein Ordner mit einer »archive.json«.",
         )
-    return Befund("Archiv", Lage.GUT, str(wo))
+    # Das Archiv hat oben ein eigenes Feld – hier trotzdem ein Knopf,
+    # damit die Liste nicht die eine Einstellung auslässt, die man am
+    # ehesten sucht.
+    return Befund("Archiv", Lage.GUT, str(wo), abhilfe="archiv",
+                  aenderbar=True)
 
 
 def pruefe_zugaenge(wo: Path | None) -> Befund:
@@ -312,7 +342,8 @@ def pruefe_zugaenge(wo: Path | None) -> Befund:
             abhilfe="zugang",
         )
     return Befund(
-        "Zugänge", Lage.GUT, f"{len(mit_passwort)} mit Passwort."
+        "Zugänge", Lage.GUT, f"{len(mit_passwort)} mit Passwort.",
+        abhilfe="zugang", aenderbar=True,
     )
 
 
@@ -387,7 +418,64 @@ def pruefe_abruf(umgebung: Umgebung) -> Befund:
     text = f"Alle {takt} Minuten."
     if pause:
         text += f" Ruhe von {pause}."
-    return Befund("Abruf", Lage.GUT, text)
+    # **Auch im Erfolgsfall ein Knopf.** Der Takt, die Ruhezeit und
+    # seit der 1.9.0 das Vorwärmen stecken in diesem Dialog – und
+    # waren unerreichbar, sobald der Abruf einmal stand.
+    return Befund("Abruf", Lage.GUT, text, abhilfe="abruf",
+                  aenderbar=True)
+
+
+def pruefe_vorwaermen() -> Befund:
+    """Ob der Suchindex morgens angefasst wird, bevor jemand sucht.
+
+    **Eine eigene Zeile, kein Anhängsel des Abrufs.** Bis zum
+    2026-12-01 steckte diese Einstellung als dritte Frage im
+    Abruf-Dialog – wer sie ändern wollte, musste erst Takt und
+    Ruhezeit durchbestätigen und sie überhaupt dort vermuten.
+    Stephans Einwand: *»Und dann sollte ja auch der Knopf da sein!
+    Für das Vorwärmen.«*
+
+    Sie gehört ohnehin nicht zum Abruf: Vorgewärmt wird der
+    Suchindex, und den gibt es auch auf einem Server, der seine Post
+    von anderswo bekommt.
+
+    **Kein Mangel, wenn es fehlt.** Ohne Vorwärmen funktioniert
+    alles, nur wartet der Erste am Morgen. Deshalb ``UNKLAR`` und
+    nicht ``FEHLT`` – ein rotes Kreuz für etwas, das die meisten
+    Archive nie brauchen, wäre ein falscher Alarm.
+    """
+    from mailburg.server import abruf as abrufmodul
+
+    wann = gesetzte_variablen().get(abrufmodul.VORWAERMEN, "").strip()
+    if not wann:
+        return Befund(
+            "Suchindex vorladen",
+            Lage.UNKLAR,
+            "Aus. Bei großen Archiven wartet der Erste am Morgen eine "
+            "halbe Minute auf die erste Suche.",
+            abhilfe="vorwaermen",
+            aenderbar=True,
+            einzelheiten="Lohnt ab etwa hunderttausend Mails. Die "
+                         "gemessene Dauer steht danach im "
+                         "Ereignisprotokoll.",
+        )
+
+    # Dieselbe Prüfung wie der Dienst selbst – eine Uhrzeit, die er
+    # nicht lesen kann, wäre sonst hier grün und dort wirkungslos.
+    if abrufmodul._uhrzeit_lesen(wann) is None:
+        return Befund(
+            "Suchindex vorladen",
+            Lage.ACHTUNG,
+            f"»{wann}« ist keine Uhrzeit, die der Dienst versteht. "
+            f"Erwartet wird HH:MM, etwa 06:00.",
+            abhilfe="vorwaermen",
+            aenderbar=True,
+        )
+
+    return Befund(
+        "Suchindex vorladen", Lage.GUT, f"Täglich um {wann}.",
+        abhilfe="vorwaermen", aenderbar=True,
+    )
 
 
 def pruefe_tresor(umgebung: Umgebung) -> Befund:
@@ -461,6 +549,7 @@ def pruefe_tresor(umgebung: Umgebung) -> Befund:
     return Befund(
         "Tresor", Lage.GUT,
         f"{len(eintraege)} Passwörter hinterlegt, Hauptschlüssel ist da.",
+        abhilfe="tresor", aenderbar=True,
     )
 
 
@@ -1241,5 +1330,10 @@ def alles_pruefen(umgebung: Umgebung, stand=None) -> Gesamtbild:
         befunde.append(pruefe_starttyp())
     befunde.append(pruefe_tresor(umgebung))
     befunde.append(pruefe_abruf(umgebung))
+    # **Eine eigene Zeile, direkt hinter dem Abruf.** Beides betrifft,
+    # was der Dienst von selbst tut; das Vorladen steckte bis zum
+    # 2026-12-01 als dritte Frage im Abruf-Dialog und war damit für
+    # niemanden auffindbar.
+    befunde.append(pruefe_vorwaermen())
     befunde.append(erreichbar(umgebung))
     return Gesamtbild(befunde)

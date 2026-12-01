@@ -302,7 +302,13 @@ def main() -> int:
     from PySide6.QtWidgets import QApplication
 
     BILDER.mkdir(parents=True, exist_ok=True)
-    anwendung = QApplication(sys.argv)
+    # Über ``anwendung_holen``: Nur so bekommt auch dieses
+    # Werkzeug die deutsche Qt-Übersetzung. Sonst misst es
+    # »Cancel« statt »Abbrechen« – also kürzere Knöpfe, als
+    # der Anwender vor sich hat.
+    from mailburg.ui.app import anwendung_holen
+
+    anwendung = anwendung_holen()
     anwendung.setStyle("Fusion")
     QLocale.setDefault(QLocale("de_DE"))
 

@@ -780,9 +780,31 @@ class VorwaermenTest(unittest.TestCase):
 
         texte = [t for t, _ in schleife.gemeldet]
         self.assertTrue(
-            any("vorgewärmt in" in t and "Sekunden" in t for t in texte),
+            any("vorgeladen in" in t and "Sekunden" in t for t in texte),
             schleife.gemeldet,
         )
+
+    def test_die_zahl_steht_mit_komma_da(self):
+        """**Ein Punkt als Dezimaltrennzeichen ist im Deutschen
+        falsch** – und fällt ausgerechnet dort auf, wo sonst jedes
+        Wort stimmt. Stephan am 2026-12-01 in der ersten Meldung
+        dieser Art auf dem Firmenserver: »0.4 Sekunden«.
+
+        Nicht über ``locale`` gelöst: Ein Dienst läuft als
+        LocalSystem mit der Spracheinstellung, die Windows ihm gibt,
+        und die kann auf einem deutschen Server englisch sein.
+        """
+        from datetime import time as uhrzeit
+
+        schleife = self._schleife(vorwaermen=uhrzeit(6, 0))
+
+        with mock.patch("mailburg.core.archive.Archive.open"):
+            schleife._vielleicht_vorwaermen(self._morgens())
+
+        meldung = next(t for t, _ in schleife.gemeldet if "vorgeladen" in t)
+        zahl = meldung.split("vorgeladen in ")[1].split(" Sekunden")[0]
+        self.assertIn(",", zahl, f"»{zahl}« – da gehört ein Komma hin")
+        self.assertNotIn(".", zahl)
 
     def test_ein_fehler_haelt_den_dienst_nicht_auf(self):
         """**Vorwärmen ist Kür.** Ein Archiv, das gerade nicht
@@ -797,7 +819,7 @@ class VorwaermenTest(unittest.TestCase):
                 schleife._vielleicht_vorwaermen(self._morgens()))
 
         self.assertTrue(
-            any("Vorwärmen fehlgeschlagen" in t and f
+            any("Vorladen des Suchindex fehlgeschlagen" in t and f
                 for t, f in schleife.gemeldet),
             schleife.gemeldet,
         )

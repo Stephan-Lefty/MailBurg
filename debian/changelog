@@ -1,3 +1,21 @@
+mailburg (1.9.1) unstable; urgency=medium
+
+  * Einstellungen lassen sich im Serverfenster auch dann aendern, wenn
+    sie bereits stehen. Bisher hing jeder Knopf an einem Mangel - wo
+    keiner war, gab es keinen Knopf, und eine eingerichtete Einstellung
+    war nicht mehr erreichbar.
+  * Das Vorladen des Suchindex hat eine eigene Zeile und einen eigenen
+    Knopf, statt als dritte Frage im Abruf-Dialog zu stecken.
+  * Die Knoepfe im Server-Einrichtungsfenster sind deutsch. Dort standen
+    "Yes" und "No": Die Qt-Uebersetzung wurde nur vom Hauptfenster
+    geladen, nicht von den uebrigen Einstiegen.
+  * Hinweis fuer Serverbetreiber: Die Migration der 1.9.0 sperrt beim
+    ersten Start die Datenbank und dauert bei grossen Indizes Minuten.
+    Die Angabe "eine knappe Sekunde" im Protokoll der 1.9.0 war an einer
+    kleinen Testdatenbank gemessen und ist entfernt.
+
+ -- Stephan Roesner <noreply@github.com>  Tue, 01 Dec 2026 17:00:00 +0100
+
 mailburg (1.9.0) unstable; urgency=medium
 
   * python3-pyside6.qtwidgets und poppler-utils stehen jetzt unter

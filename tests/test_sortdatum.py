@@ -291,10 +291,12 @@ class NachruestenTest(unittest.TestCase):
 
     def test_zweimal_oeffnen_rechnet_nicht_zweimal(self):
         """**Das Füllen läuft einmal, beim ersten Öffnen danach.** Bei
-        einer halben Million Mails ist es eine knappe Sekunde – jedes
-        Mal wäre es eine Sekunde zu viel, und schlimmer: Ein zweiter
-        Lauf überschriebe ein inzwischen von Hand korrigiertes
-        Sortierdatum."""
+        großen Archiven dauert es Minuten, und solange antwortet
+        der Dienst nicht – am 2026-12-01 auf dem Firmenserver
+        nachgewiesen. Jedes Öffnen wäre also nicht nur Verschwendung;
+        es legte den Server bei jedem Neustart lahm. Und schlimmer:
+        Ein zweiter Lauf überschriebe ein inzwischen von Hand
+        korrigiertes Sortierdatum."""
         from unittest import mock
 
         from mailburg.core.archive import Archive
