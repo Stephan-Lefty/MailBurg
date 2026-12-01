@@ -26,10 +26,25 @@ nichts.
 from __future__ import annotations
 
 import ast
+import os
 import unittest
 from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
+
+# Ohne Bildschirm – läuft auch in der CI und öffnet nie ein Fenster.
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+# **Der erste CI-Job installiert bewusst nichts außer dem Kern.**
+# Dort gibt es kein PySide6, und ein Test, der das nicht abfängt,
+# macht den Lauf rot, ohne dass etwas kaputt ist. Dasselbe Muster wie
+# in ``tests/test_ui.py`` – ich hatte es beim Anlegen dieser Datei
+# nicht übernommen, und genau daran ist der Lauf zur 1.9.1
+# gescheitert.
+try:
+    from PySide6.QtWidgets import QApplication
+except ImportError:  # pragma: no cover
+    QApplication = None
 
 #: Wo eine ``QApplication`` entstehen darf, ohne durch
 #: ``anwendung_holen`` zu gehen – nämlich genau dort, wo die Funktion
@@ -85,8 +100,14 @@ class KeinEigenerEinstiegTest(unittest.TestCase):
                 self.assertIn("anwendung_holen", quelle)
 
 
+@unittest.skipIf(QApplication is None, "PySide6 ist nicht installiert")
 class UebersetzungTest(unittest.TestCase):
-    """Dass die Übersetzung auch wirklich ankommt."""
+    """Dass die Übersetzung auch wirklich ankommt.
+
+    **Nur mit Qt.** Die beiden Tests darüber prüfen den Quelltext und
+    laufen überall – gerade sie sind der Wächter. Hier wird wirklich
+    eine Anwendung gebaut, und das geht ohne PySide6 nicht.
+    """
 
     def test_die_anwendung_traegt_ihren_uebersetzer(self):
         """**Am Objekt festgehalten, nicht nur installiert.** Ein
