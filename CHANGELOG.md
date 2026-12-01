@@ -78,7 +78,7 @@ war an einer kleinen Testdatenbank gemessen und für ein echtes
 Archiv irreführend; sie ist entfernt. **Wer einen Server betreibt,
 aktualisiert außerhalb der Arbeitszeit.**
 
-## [1.9.0] – 2026-12-01
+## [1.9.0] – 2026-11-27
 
 **Die Fassung, die aus einem fremden Rechner entstanden ist.** MailBurg
 wird Bestandteil von GuideOS. Zur Probe wurde es in einer frischen
