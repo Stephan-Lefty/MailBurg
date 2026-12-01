@@ -173,6 +173,55 @@ etwas stillschweigend. Keiner wäre von selbst aufgefallen.
   gh workflow run Tests --ref main -f breit=true
   ```
 
+### Aus dem Einrichten auf dem Firmenserver (2026-12-01)
+
+Die 1.9.0 ging am Vormittag heraus, mittags wurde sie auf dem
+Firmenserver eingespielt – und der Nachmittag bestand aus dem, was
+dabei schiefging. **Alles behoben in der 1.9.1 am selben Tag.**
+
+- [x] **Die Migration sperrte den Dienst, ohne es zu sagen.** Das
+  Nachtragen der Sortierspalte läuft beim ersten Start nach dem
+  Update und hält dabei die Datenbank. Bei 7,26 GB dauert das
+  Minuten; die Weboberfläche meldete »timed out«, die Zugänge
+  »database is locked«, und von außen sah das aus wie ein kaputter
+  Server.
+
+  **Die Zahl im CHANGELOG war schuld.** Dort stand »eine knappe
+  Sekunde« – gemessen an einer Tabelle mit acht Spalten und 140 MB
+  auf lokaler NVMe. *Ein Testdatensatz, der nicht aussieht wie die
+  Wirklichkeit, misst sie nicht*, und eine daraus gewonnene Zahl
+  weiterzugeben ist schlimmer als keine: Sie verleitet dazu, im
+  laufenden Betrieb zu aktualisieren. Entfernt, mit Hinweis
+  ersetzt.
+
+- [x] **Eine eingerichtete Einstellung ließ sich im Fenster nicht
+  mehr ändern.** Die Prüfliste war als Mängelliste gebaut: kein
+  Mangel, kein Knopf. Wer den Abruf einmal eingerichtet hatte, kam
+  an den Dialog nicht mehr heran – und dort steckte die neue
+  Einstellung der 1.9.0. Geholfen hat ein Registry-Block in
+  PowerShell. Stephans Vorgabe: *»Und es muss in der GUI
+  erscheinen, nicht über das Terminal!«*
+
+- [x] **Das Vorladen des Suchindex hat eine eigene Zeile.** Vorher
+  die dritte Frage im Abruf-Dialog. Es gehört ohnehin nicht dorthin:
+  Gelesen wird der Suchindex, und den gibt es auch auf einem Server,
+  der seine Post von anderswo bekommt.
+
+- [x] **»Yes« und »No« in einem deutschen Programm.** Die
+  Qt-Standardknöpfe werden nur mit geladener Übersetzung deutsch –
+  das tat seit dem 30.08. allein `ui/app.py`, während das
+  Einrichtungsfenster sich seine eigene `QApplication` baute. Dieselbe
+  Klasse wie das Wappen, der doppelt geöffnete Anhang und die
+  AppStream-Datei: zwei Wege, einer nachgezogen, der andere nicht.
+
+  Betroffen waren auch die Werkzeuge, und dort war es mehr als
+  Kosmetik: `lesbarkeit.py` maß »Cancel« statt »Abbrechen«.
+
+**Offen bleibt die Messung:** Ob die halbe Minute beim ersten
+Seitenaufruf am Dateisystem-Cache liegt, sagt die Vorladezeile im
+Ereignisprotokoll ab dem 02.12. Die erste Messung (0,4 s) war warm
+und damit wertlos.
+
 ### Aus dem Durchlauf unter GuideOS (2026-11-25)
 
 MailBurg wird Bestandteil von GuideOS. Zur Probe hat Stephan es in

@@ -172,6 +172,52 @@ something quietly. Not one would have surfaced on its own.
   gh workflow run Tests --ref main -f breit=true
   ```
 
+### From setting up on the company server (2026-12-01)
+
+1.9.0 went out in the morning, was deployed on the company server at
+noon – and the afternoon consisted of what went wrong doing so.
+**All fixed in 1.9.1 the same day.**
+
+- [x] **The migration locked the service without saying so.** Adding
+  the sort column runs on the first start after the update and holds
+  the database while it does. At 7.26 GB that takes minutes; the web
+  interface reported »timed out«, the accounts »database is locked«,
+  and from outside it looked like a broken server.
+
+  **The number in the changelog was to blame.** It said »barely a
+  second« – measured against a table with eight columns and 140 MB on
+  a local NVMe. *A test corpus that does not look like reality does
+  not measure it*, and passing on a number derived from one is worse
+  than giving none: it invites updating during business hours.
+  Removed, replaced by a warning.
+
+- [x] **A configured setting could no longer be changed in the
+  window.** The checklist was built as a list of defects: no defect,
+  no button. Anyone who had set up the fetch once could no longer
+  reach the dialog – and that is where 1.9.0's new setting lived. A
+  PowerShell registry block was what helped. Stephan's directive:
+  »And it has to show up in the GUI, not via the terminal!«
+
+- [x] **Preloading the search index has a line of its own.**
+  Previously the third question in the fetch dialog. It does not
+  belong there anyway: what gets read is the search index, and that
+  exists even on a server receiving its mail from elsewhere.
+
+- [x] **»Yes« and »No« in a German program.** Qt's standard buttons
+  only turn German with the translation loaded – which since
+  2026-08-30 only `ui/app.py` did, while the setup window built its
+  own `QApplication`. Same class as the crest, the attachment that
+  opened twice and the AppStream file: two paths, one updated, the
+  other not.
+
+  The tools were affected too, and there it was more than cosmetic:
+  `lesbarkeit.py` measured »Cancel« instead of »Abbrechen«.
+
+**Still open is the measurement:** whether the half minute on the
+first page view comes down to the filesystem cache will show in the
+preload line in the event log from 2026-12-02. The first measurement
+(0.4 s) was warm and therefore worthless.
+
 ### From the GuideOS run-through (2026-11-25)
 
 MailBurg will become part of GuideOS. As a trial, Stephan installed it

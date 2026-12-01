@@ -3,6 +3,111 @@
 Landkarte des Repositorys. Ergänzt [README.md](README.md) und
 [TODO.md](TODO.md), wiederholt sie nicht.
 
+## Hier war Schluss (Stand 2026-12-01, Dienstag) – 1.9.0 vormittags, 1.9.1 abends
+
+**Zwei Fassungen an einem Tag, und die zweite bestand aus dem, was
+die erste beim Einrichten anrichtete.** Vormittags ging die 1.9.0
+heraus, mittags wurde sie auf dem Firmenserver eingespielt – und von
+da an ging eine Stunde für die Frage drauf, ob der Server kaputt ist.
+
+### Der teuerste Fehler des Tages war eine Zahl
+
+Die Migration – das Nachtragen der neuen Sortierspalte – läuft beim
+ersten Dienststart nach dem Update und **hält dabei die Datenbank**.
+Bei 7,26 GB dauert das Minuten. Für Stephan sah das so aus:
+Weboberfläche »timed out«, Zugänge »database is locked«, ein Fenster,
+das nicht zeichnet, und am Ende ein schwarzer Bildschirm.
+
+**Ich hatte 0,7 Sekunden gemessen und weitergegeben.** Gemessen an
+einer selbstgebauten Tabelle mit acht Spalten und 140 MB auf lokaler
+NVMe. Die Regel steht seit dem 21.09. hier – *ein Testdatensatz, der
+nicht aussieht wie die Wirklichkeit, misst sie nicht* –, und ich habe
+die Zahl trotzdem so behandelt, als wäre sie übertragbar.
+
+**Eine falsche Zahl ist schlimmer als keine.** Sie verleitet dazu,
+im laufenden Betrieb zu aktualisieren. Sie steht jetzt weder im Code
+noch im CHANGELOG; stattdessen steht da, dass es Minuten dauern kann
+und man außerhalb der Arbeitszeit aktualisiert.
+
+### Vier widerlegte Vermutungen, davon drei meine
+
+In der Stunde danach habe ich der Reihe nach vermutet: laufende
+Migration (keine Journal-Datei – widerlegt), Konsolenfenster der
+`.exe` (`console=False` – widerlegt), RDP-Blackscreen (es war das
+Programmfenster – widerlegt). Was blieb, war eine **liegengebliebene
+Verbindung**, die der Dienstneustart wegräumte.
+
+Dabei zweimal Befehle aus dem Gedächtnis geliefert: `Stop-Service
+MailBurg` – der Dienst heißt `MailBurgServer` – und `mailburg info`
+ohne das Pflichtargument. Die Regel »Befehle nachsehen, nicht
+erinnern« hat an einem einzigen Nachmittag dreimal nicht gegriffen.
+
+### Und ein Codeblock, der eine Aufforderung war
+
+Ich habe eine **Beispielausgabe** in einen Codeblock gesetzt, um zu
+zeigen, was morgen im Ereignisprotokoll stehen wird. Stephan hat sie
+in die PowerShell kopiert – völlig richtig, denn Codeblöcke sind bei
+uns das, was man ausführen kann.
+
+*Wenn derjenige, der es schreibt, es verwechselbar macht, ist es eine
+Falle und keine Unachtsamkeit* – derselbe Satz wie beim mitkopierten
+Komma am 25.11. Steht jetzt im Gedächtnis.
+
+### Die 1.9.1: was das Einrichten zutage gefördert hat
+
+**Eine eingerichtete Einstellung ließ sich im Fenster nicht mehr
+ändern.** Die Prüfliste war als Mängelliste gebaut: kein Mangel, kein
+Knopf. Wer den Abruf einmal eingerichtet hatte, kam an den Dialog
+nicht mehr heran – und dort steckte ausgerechnet die neue Einstellung
+der 1.9.0. Sie war für die unerreichbar, die sie brauchen. Geholfen
+hat ein Registry-Block in PowerShell.
+
+Stephans Vorgabe danach: *»Und es muss in der GUI erscheinen, nicht
+über das Terminal!«* Abruf, Zugänge, Tresor und Archiv tragen jetzt
+auch bei grünem Haken einen Knopf, beschriftet mit **ändern** statt
+einrichten. Das Vorladen hat eine eigene Zeile bekommen.
+
+**»Yes« und »No« in einem deutschen Programm.** Die Qt-Standardknöpfe
+werden nur mit geladener Übersetzung deutsch – das tat seit dem
+30.08. allein `ui/app.py`, während das Einrichtungsfenster sich seine
+eigene `QApplication` baute. **Vierte Instanz derselben Klasse** nach
+Wappen, doppeltem Anhang und AppStream: zwei Wege, einer nachgezogen,
+der andere nicht.
+
+Auch die Werkzeuge waren betroffen, und dort wiegt es schwerer:
+`lesbarkeit.py` maß »Cancel« statt »Abbrechen«, also kürzere
+Beschriftungen, als der Anwender vor sich hat – ein Prüfwerkzeug, das
+etwas anderes misst als die Wirklichkeit. Es gibt jetzt
+`anwendung_holen()` als einzige Stelle und einen Wächter, der jede
+weitere `QApplication` über den Syntaxbaum findet.
+
+**Gegen den zweiten Verdacht gemessen statt vermutet:** Ob
+`qtbase_de.qm` überhaupt in der gepackten `.exe` steckt, war offen.
+Nachgesehen in der heruntergeladenen Datei – sie ist drin, unter
+`PySide6\translations`, genau dort, wo gesucht wird. Es fehlte
+wirklich nur der Aufruf.
+
+### Was sonst noch hängenblieb
+
+Das Release-Datum der 1.9.0 stand auf dem 27.11., veröffentlicht
+wurde sie am 01.12. – mein `date`-Aufruf hatte ein falsches Datum
+geliefert, und darauf beruhte auch die Begründung, warum sie »vor dem
+Sammeltermin« komme. Korrigiert.
+
+Zwei eigene Patzer beim Bauen: Ein Skript schrieb Imports
+unindentiert in eingerückte Funktionen und zerlegte vier Werkzeuge
+(zurückgesetzt, sauber gemacht), und die neuen Tests liefen nicht
+ohne PySide6 – das Muster dagegen steht seit jeher in
+`tests/test_ui.py`. Die CI hat es gefunden, nicht ich.
+
+2573 Tests, `lesbarkeit.py` ohne Befund, CI grün (`cb4d487`).
+
+**Offen:** Ob die halbe Minute beim ersten Seitenaufruf am
+Dateisystem-Cache liegt. Die Vorladezeile im Ereignisprotokoll
+beantwortet das ab dem 02.12. – die erste Messung (0,4 s) war warm
+und damit wertlos. Und der GuideOS-VM-Durchlauf, der für heute
+verabredet war und über dem Server liegengeblieben ist.
+
 ## Hier war Schluss (Stand 2026-11-27, Freitag) – die 1.9.0, und zwei Fragen von außen
 
 **Die Fassung ist draußen**, vier Tage vor dem Sammeltermin.
