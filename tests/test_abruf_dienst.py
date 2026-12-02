@@ -733,8 +733,55 @@ class VorwaermenTest(unittest.TestCase):
 
         oeffnen.assert_called_once()
         archiv = oeffnen.return_value.__enter__.return_value
-        archiv.index.count.assert_called_once_with("")
         archiv.index.search.assert_called_once()
+
+    def test_gezaehlt_wird_mit_sicht(self):
+        """**Sonst wärmt es die falsche Abfrage.**
+
+        Die Rechteprüfung steht in diesem Projekt *in* der Abfrage und
+        hängt an jede Zeile ein EXISTS über ``locations``. Ohne Sicht
+        wird diese Tabelle gar nicht angefasst – und genau das tat das
+        Vorladen bis zum 2026-12-02.
+
+        Gemessen an 595.480 Mails: 7,7 ms ohne Sicht, 318 ms mit. Auf
+        dem Firmenserver meldete das Vorladen 0,4 Sekunden, und der
+        erste Anwender wartete danach trotzdem 90.
+        """
+        from datetime import time as uhrzeit
+
+        schleife = self._schleife(vorwaermen=uhrzeit(6, 0))
+        leute = [mock.Mock(name="erster"), mock.Mock(name="zweiter")]
+
+        with mock.patch("mailburg.core.archive.Archive.open") as oeffnen, \
+                mock.patch("mailburg.core.sicht.Sicht.fuer") as fuer:
+            archiv = oeffnen.return_value.__enter__.return_value
+            archiv.benutzer = leute
+            fuer.return_value.bedingung.return_value = ("EXISTS (…)", [])
+            schleife._vielleicht_vorwaermen(self._morgens())
+
+        self.assertEqual(archiv.index.count.call_count, len(leute),
+                         "je Zugang einmal zählen")
+        for aufruf in archiv.index.count.call_args_list:
+            self.assertIn("sicht", aufruf.kwargs,
+                          f"ohne Sicht gezählt: {aufruf}")
+
+    def test_ohne_eingeschraenkten_zugang_wird_locations_trotzdem_gelesen(self):
+        """**Sonst bliebe die Tabelle kalt.** Sieht jeder Zugang
+        alles, ist seine Bedingung »1« und rührt ``locations`` nicht
+        an. Kommt später ein eingeschränkter Zugang dazu, wartet der
+        als Erster wieder anderthalb Minuten."""
+        from datetime import time as uhrzeit
+
+        schleife = self._schleife(vorwaermen=uhrzeit(6, 0))
+
+        with mock.patch("mailburg.core.archive.Archive.open") as oeffnen:
+            archiv = oeffnen.return_value.__enter__.return_value
+            archiv.benutzer = []
+            schleife._vielleicht_vorwaermen(self._morgens())
+
+        gelesen = " ".join(
+            str(a.args[0]) for a in archiv.index.db.execute.call_args_list)
+        self.assertIn("locations", gelesen)
 
     def test_aber_nur_einmal_am_tag(self):
         """**Der Takt ist halbstündlich.** Ohne diese Sperre liefe das

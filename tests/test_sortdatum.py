@@ -370,3 +370,53 @@ class SummeTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VorladenLiestLocationsTest(unittest.TestCase):
+    """Das Vorladen fasst dieselben Tabellen an wie ein Anwender.
+
+    **Am echten Archiv, nicht an Mocks.** Der Mock-Test daneben prüft,
+    *dass* mit Sicht gezählt wird; hier wird nachgesehen, ob dabei
+    wirklich ``locations`` gelesen wird. Genau das war der Fehler:
+    Die Rechteprüfung hängt an jede Zeile ein EXISTS über diese
+    Tabelle, und ohne Sicht bleibt sie unangetastet.
+
+    Auf dem Firmenserver meldete das Vorladen daraufhin 0,4 Sekunden,
+    und der erste Anwender wartete morgens trotzdem 90.
+    """
+
+    def test_mit_sicht_wird_locations_angefasst(self):
+        from mailburg.core.archive import Archive
+        from mailburg.core.sicht import Sicht
+        from mailburg.server.abruf import Schleife
+
+        ordner = tempfile.TemporaryDirectory()
+        self.addCleanup(ordner.cleanup)
+        pfad = pathlib.Path(ordner.name) / "Probe"
+        Archive.create(pfad).close()
+
+        with Archive.open(pfad) as archiv:
+            _aufnehmen(archiv.index, "Eins",
+                       "Mon, 03 Mar 2025 10:00:00 +0100", "e", UMZUG)
+            archiv.index.commit()
+
+            # **Über set_trace_callback, nicht über einen Spion auf
+            # ``execute``.** Das Attribut einer sqlite3.Connection ist
+            # schreibgeschützt; SQLite bringt den Mitschnitt aber
+            # selbst mit – und er sieht jede Anweisung, auch die aus
+            # dem Inneren von ``count()``.
+            gelesen = []
+            archiv.index.db.set_trace_callback(
+                lambda sql: gelesen.append(" ".join(str(sql).split())))
+            try:
+                Schleife._index_anfassen(archiv)
+            finally:
+                archiv.index.db.set_trace_callback(None)
+
+        fasst_an = [s for s in gelesen if "locations" in s]
+        self.assertTrue(
+            fasst_an,
+            "Keine Abfrage hat locations angefasst – dann wärmt das "
+            f"Vorladen die falsche Stelle. Gelesen wurde:\n  "
+            + "\n  ".join(gelesen),
+        )

@@ -1,3 +1,15 @@
+mailburg (1.9.2) unstable; urgency=medium
+
+  * Das Vorladen des Suchindex waermte die falsche Abfrage: Es zaehlte
+    ohne Rechtepruefung, waehrend ein angemeldeter Anwender mit zaehlt.
+    Die Rechtepruefung haengt an jede Zeile ein EXISTS ueber die Tabelle
+    der Fundorte - ohne Sicht wird diese Tabelle gar nicht gelesen.
+    Gemessen an 595.480 Mails: 7,7 ms ohne, 318 ms mit Rechtepruefung.
+    Auf einem Server mit 7,8-GB-Index wartete der erste Anwender
+    morgens 90 Sekunden, obwohl das Vorladen 0,4 Sekunden meldete.
+
+ -- Stephan Roesner <noreply@github.com>  Wed, 02 Dec 2026 09:00:00 +0100
+
 mailburg (1.9.1) unstable; urgency=medium
 
   * Einstellungen lassen sich im Serverfenster auch dann aendern, wenn

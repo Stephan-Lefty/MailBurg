@@ -373,12 +373,7 @@ class Schleife:
             with Archive.open(
                 self.archiv, exclusive=False, passwort=self.passwort
             ) as archiv:
-                # Dasselbe, was die Trefferseite tut – nicht mehr.
-                # ``statistics()`` wäre gründlicher, zieht aber die
-                # ganze Tabelle durch (siehe die Byte-Summe dort); das
-                # wärmt mehr, als die Suche je braucht.
-                archiv.index.count("")
-                archiv.index.search("", limit=50)
+                self._index_anfassen(archiv)
         except Exception as fehler:  # noqa: BLE001
             self._melden(
                 f"Vorladen des Suchindex fehlgeschlagen: {fehler}", fehler=True)
@@ -390,6 +385,66 @@ class Schleife:
             f"Der erste Zugriff danach sollte sofort antworten."
         )
         return True
+
+    @staticmethod
+    def _index_anfassen(archiv) -> None:
+        """Dasselbe lesen, was der erste Anwender am Morgen liest.
+
+        **Und das ist mehr, als es aussieht.** Bis zum 2026-12-02 rief
+        diese Stelle ``count("")`` und ``search("", limit=50)`` auf –
+        beides *ohne* Sicht. Genau damit wärmte sie die falsche
+        Abfrage: Die Rechteprüfung steht in diesem Projekt **in** der
+        Abfrage (siehe ``core/sicht.py``), und sie hängt an jede Zeile
+        ein ``EXISTS`` über ``locations``. Ohne Sicht wird diese
+        Tabelle überhaupt nicht angefasst.
+
+        An 595.480 Mails gemessen, warm:
+
+        =========================================  ========
+        Trefferzahl ohne Sicht (das war es)           7,7 ms
+        Trefferzahl mit Sicht (das tut der Mensch)  318,0 ms
+        Trefferliste mit Sicht                        0,1 ms
+        =========================================  ========
+
+        **Die Liste ist billig, die Trefferzahl ist teuer** – sie muss
+        für jede Mail nachsehen, ob dieser Benutzer sie sehen darf,
+        während die Liste nach fünfzig Treffern aufhört. Kalt, mit
+        596.356 Fundorten in einem 7,8-GB-Index, wurden daraus auf
+        dem Firmenserver **90 Sekunden**; das Vorladen davor meldete
+        0,4 Sekunden und hatte nichts bewirkt.
+
+        Deshalb wird hier je Zugang einmal gezählt. Sieht ein Zugang
+        alles, ist seine Bedingung ``1`` und rührt ``locations``
+        nicht an – dann wird die Tabelle am Ende ausdrücklich
+        gelesen, damit sie trotzdem im Zwischenspeicher landet.
+
+        **Nicht gebaut, und zwar nach Messung:** ``IN (SELECT …)``
+        statt ``EXISTS`` halbiert zwar die Trefferzahl-Dauer, macht
+        die Liste aber von 0,1 auf 178 ms langsamer – der Sortierindex
+        verfällt. Ein zusätzlicher Index auf ``(account, msg_id)``
+        verschlechtert sogar beides, weil SQLite danach einen
+        schlechteren Plan wählt.
+        """
+        from mailburg.core.sicht import Sicht
+
+        eingeschraenkt = False
+        for benutzer in archiv.benutzer:
+            blick = Sicht.fuer(benutzer)
+            archiv.index.count("", sicht=blick)
+            bedingung, _ = blick.bedingung("m")
+            eingeschraenkt = eingeschraenkt or bedingung != "1"
+
+        # Die Trefferliste selbst – billig, aber sie liegt auf einem
+        # anderen Index als die Zählung.
+        archiv.index.search("", limit=50)
+
+        if not eingeschraenkt:
+            # Entweder gibt es keine Zugänge, oder alle sehen alles.
+            # Dann hat oben niemand ``locations`` angefasst – und wenn
+            # später ein eingeschränkter Zugang dazukommt, wartet er
+            # als Erster wieder anderthalb Minuten.
+            archiv.index.db.execute(
+                "SELECT COUNT(*) FROM locations").fetchone()
 
     def _anhaenge_lesen(self, archiv) -> int:
         """Ein Häppchen Texterkennung, im Anschluss an den Abruf.

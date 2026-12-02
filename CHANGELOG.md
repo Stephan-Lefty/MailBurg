@@ -9,6 +9,51 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.9.2] – 2026-12-02
+
+**Das Vorladen des Suchindex hat nichts bewirkt** – und der Grund
+erklärt zugleich eine Frage, die seit dem 04.11.2026 offenstand.
+
+### Behoben
+
+- **Das Vorladen wärmte die falsche Abfrage.** Es rief Trefferzahl
+  und Trefferliste *ohne* Rechteprüfung auf. Die steht in MailBurg
+  aber **in** der Abfrage und hängt an jede Zeile ein `EXISTS` über
+  die Tabelle der Fundorte – ohne Sicht wird diese Tabelle gar nicht
+  gelesen.
+
+  An 595.480 Mails gemessen, warm:
+
+  | | |
+  |---|---|
+  | Trefferzahl ohne Rechteprüfung | 7,7 ms |
+  | Trefferzahl mit Rechteprüfung | 318 ms |
+  | Trefferliste mit Rechteprüfung | 0,1 ms |
+
+  **Die Liste ist billig, die Trefferzahl ist teuer:** Sie muss für
+  jede Mail nachsehen, ob dieser Benutzer sie sehen darf, während die
+  Liste nach fünfzig Treffern aufhört. Kalt, mit 596.356 Fundorten in
+  einem 7,8-GB-Index, wurden daraus auf dem Firmenserver **90
+  Sekunden** – während das Vorladen 0,4 Sekunden meldete und nichts
+  bewirkt hatte.
+
+  Vorgeladen wird jetzt je eingerichtetem Zugang einmal, also mit
+  genau der Abfrage, die der erste Anwender am Morgen auslöst.
+
+### Damit ist auch der alte Befund erklärt
+
+Warum der erste Seitenaufruf an einem Arbeitstag eine halbe Minute
+dauert, war seit dem 04.11. offen; vier Erklärungen waren gemessen
+und widerlegt. **Alle vier wurden ohne Rechteprüfung gemessen** – auf
+der Kommandozeile, wo es keine Benutzer gibt. Geprüft wurde vier
+Wochen lang die falsche Abfrage.
+
+**Nicht gebaut, und zwar nach Messung:** `IN (SELECT …)` statt
+`EXISTS` halbiert die Trefferzahl-Dauer, macht die Liste aber von
+0,1 auf 178 ms langsamer – der Sortierindex verfällt. Ein
+zusätzlicher Index auf Konto und Nachrichtennummer verschlechtert
+sogar beides, weil SQLite danach einen schlechteren Plan wählt.
+
 ## [1.9.1] – 2026-12-01
 
 **Noch am selben Tag, und der Grund steht in der Liste.** Die 1.9.0
@@ -4230,6 +4275,7 @@ Erste Fassung. Der Unterbau steht; Oberfläche und IMAP fehlen noch.
 - [RECHTLICHES.md](RECHTLICHES.md) zur Rechtslage in Deutschland, Österreich und
   der Schweiz.
 
+[1.9.2]: https://github.com/Stephan-Lefty/MailBurg/compare/v1.9.1...v1.9.2
 [1.9.1]: https://github.com/Stephan-Lefty/MailBurg/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/Stephan-Lefty/MailBurg/compare/v1.8.5...v1.9.0
 [1.8.5]: https://github.com/Stephan-Lefty/MailBurg/compare/v1.8.4...v1.8.5
