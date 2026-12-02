@@ -173,6 +173,43 @@ etwas stillschweigend. Keiner wäre von selbst aufgefallen.
   gh workflow run Tests --ref main -f breit=true
   ```
 
+### Aus dem zweiten Betriebstag der 1.9er-Reihe (2026-12-02)
+
+Zwei Fassungen, beide aus Rückmeldungen – **keine davon aus einem
+Test.**
+
+- [x] **Das Vorladen des Suchindex wärmte die falsche Abfrage.** Es
+  zählte ohne Rechteprüfung; die steht in MailBurg aber *in* der
+  Abfrage und hängt an jede Zeile ein `EXISTS` über die Fundorte.
+  Ohne Sicht wird diese Tabelle nie gelesen.
+
+  An 595.480 Mails gemessen: 7,7 ms ohne, 318 ms mit Rechteprüfung,
+  0,1 ms für die Trefferliste. **Die Liste ist billig, die
+  Trefferzahl ist teuer** – sie prüft jede Zeile, während die Liste
+  nach fünfzig Treffern aufhört. Auf dem Firmenserver wurden daraus
+  90 Sekunden, während das Vorladen 0,4 meldete.
+
+  **Damit ist der Befund vom 04.11. erklärt.** Die vier Erklärungen,
+  die ich damals gemessen und widerlegt habe, wurden alle auf der
+  Kommandozeile gemessen – wo es keine Benutzer und damit keine
+  Rechteprüfung gibt. Vier Wochen lang die falsche Abfrage vermessen.
+  *Messen ist nur dann besser als Raten, wenn man das Richtige
+  misst.*
+
+- [x] **Ein vorhandenes Archiv bekam »Mailarchiv« angehängt** – aus
+  `~/Archiv/E-Mails` wurde `~/Archiv/E-Mails/Mailarchiv`. Gemeldet
+  von joka63 aus einer frischen NixOS-Installation.
+
+  **Der schwerere Teil stand nicht in der Meldung:** Dadurch war die
+  Weiterverwenden-Frage unerreichbar, obwohl der Assistent sie auf
+  seiner ersten Seite zusagt. Wer das nicht bemerkte, legte ein
+  zweites, leeres Archiv im vollen an und stand vor einer Oberfläche
+  ohne seine Mails.
+
+  Stephans Einschätzung dazu – »ein Fehler, der jedem auf die Füße
+  fallen könnte« – war besser als meine: Ich hatte auf die Umwege
+  verwiesen und übersehen, wie das Ergebnis beim Anwender aussieht.
+
 ### Aus dem Einrichten auf dem Firmenserver (2026-12-01)
 
 Die 1.9.0 ging am Vormittag heraus, mittags wurde sie auf dem

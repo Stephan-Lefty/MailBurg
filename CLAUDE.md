@@ -3,6 +3,109 @@
 Landkarte des Repositorys. Ergänzt [README.md](README.md) und
 [TODO.md](TODO.md), wiederholt sie nicht.
 
+## Hier war Schluss (Stand 2026-12-02, Mittwoch) – vier Wochen die falsche Abfrage gemessen
+
+**Zwei Fassungen, beide aus Rückmeldungen.** Und der erste Befund des
+Tages räumt mit einer Messreihe auf, auf die ich mich seit vier
+Wochen berufen habe.
+
+### Der Befund vom 04.11. ist erklärt, und die Erklärung ist unangenehm
+
+Stephan früh: *»Das Vorglühen hat nix gebracht, 90 Sekunden hat es
+gedauert.«* Das Vorladen war um sechs gelaufen und hatte 0,4 Sekunden
+gemeldet; der erste Anwender wartete trotzdem anderthalb Minuten.
+
+**Die Ursache:** Das Vorladen rief `count()` und `search()` *ohne*
+Sicht. Die Rechteprüfung steht in diesem Projekt **in** der Abfrage
+(`core/sicht.py`) und hängt an jede Zeile ein `EXISTS` über
+`locations`. Ohne Sicht wird diese Tabelle überhaupt nicht angefasst.
+
+An 595.480 Mails gemessen, warm:
+
+| | |
+|---|---|
+| Trefferzahl ohne Sicht | 7,7 ms |
+| Trefferzahl mit Sicht | 318 ms |
+| Trefferliste mit Sicht | 0,1 ms |
+
+**Die Liste ist billig, die Trefferzahl ist teuer** – sie prüft jede
+der 595.480 Zeilen, während die Liste nach fünfzig Treffern aufhört.
+Kalt, mit 596.356 Fundorten in einem 7,8-GB-Index, werden daraus 90
+Sekunden.
+
+**Und jetzt der unangenehme Teil.** Am 04.11. habe ich vier
+Erklärungen für diese Wartezeit gemessen und alle vier sauber
+widerlegt – Trefferzahl, Defender, Schreibprotokoll, Sortierschlüssel.
+Jede einzelne davon habe ich mit `mailburg suchen` auf der
+Kommandozeile gemessen. Dort gibt es keine Benutzer und damit keine
+Rechteprüfung. **Vier Wochen lang habe ich sorgfältig die falsche
+Abfrage vermessen** – und mich dabei auf die Projektregel berufen,
+dass man misst statt vermutet.
+
+*Messen ist nur dann besser als Raten, wenn man das Richtige misst.*
+Die Regel vom 09.10. braucht diesen Zusatz: Vor der Messung steht die
+Frage, ob der Messaufbau die fragliche Lage überhaupt herstellt.
+
+**Zwei Umbauten dabei verworfen, beide nach Messung:** `IN (SELECT …)`
+statt `EXISTS` halbiert die Trefferzahl-Dauer, macht die Liste aber
+von 0,1 auf 178 ms langsamer – der Sortierindex verfällt. Und ein
+Index auf `(account, msg_id)` verschlechtert beides, weil SQLite
+danach einen schlechteren Plan wählt.
+
+### joka63: ein Archiv im Archiv, und eine verdeckte Funktion
+
+Aus einer frischen NixOS-Installation mit vorhandenem Archiv: Aus
+`~/Archiv/E-Mails` machte der Assistent
+`~/Archiv/E-Mails/Mailarchiv`. Die Regel »nicht leer, also
+Unterordner« ist für sich richtig – **nur ist ein vorhandenes Archiv
+eben auch nicht leer.**
+
+**Der schwerere Teil stand nicht in der Meldung.** Dadurch wurde die
+Frage »Möchten Sie dieses weiterverwenden?« unerreichbar: Sie prüft
+in `validatePage()` auf ein `archive.json` im Ziel, und das Ziel
+zeigte da längst auf den neuen Unterordner. Der Assistent sagt auf
+seiner ersten Seite ausdrücklich zu, ein vorhandenes Archiv zu
+erkennen. Über den Knopf ging genau das nicht; nur wer den Pfad
+eintippte, kam durch. *Eine Zusage, die der Code nicht hält, ist
+schlimmer als eine fehlende Funktion* – und sie erklärt joka63s
+»(geworden?)«: Die Funktion war nie weg, nur verdeckt.
+
+**Stephans Einschätzung war besser als meine.** Ich hatte auf die
+Umwege verwiesen und für Januar vorgeschlagen; sein Satz dazu: *»Mein
+Nutzer hat einen Fehler aufgezeigt, der jedem auf die Füße fallen
+könnte.«* Er hat recht – wer es nicht bemerkt, legt ein zweites,
+leeres Archiv im vollen an und steht vor einer Oberfläche ohne seine
+Mails. Der erste Gedanke ist dann nicht »falscher Ordner«, sondern
+»meine Post ist weg«.
+
+### Zweimal derselbe Testfehler in zwei Tagen
+
+Beide neuen Testdateien importierten aus einem `ui`-Modul und
+scheiterten im CI-Job ohne PySide6. Gestern habe ich das mit `skipIf`
+geflickt; heute war die richtige Antwort eine andere: **`ist_archiv()`
+und `zielordner()` treffen eine Pfadentscheidung und gehören in den
+Kern.** Sie stehen jetzt in `core/orte.py` und sind ohne Qt prüfbar –
+dieselbe Begründung, die bei `search/maske.py` und
+`server/einrichtung.py` im Modulkopf steht.
+
+Dass die CI mich zweimal darauf stoßen musste, bevor ich die
+eigentliche Frage gesehen habe, ist der lehrreichere Teil.
+
+### Und eine Gegenprobe, die selbst falsch war
+
+Beim Vorlade-Befund hatte ich den *Aufrufer* zurückgedreht statt die
+geprüfte Methode – der Test lief grün und bewies nichts. Erst mit dem
+echten alten Rumpf wurde er rot. **Eine Gegenprobe prüft nur dann
+etwas, wenn sie genau die Stelle zurückdreht, auf die der Test
+zeigt.**
+
+2582 Tests, `lesbarkeit.py` ohne Befund, CI grün (`737dace`). Vier
+Fassungen in zwei Tagen – 1.9.0 bis 1.9.3.
+
+**Offen:** die kalte Messung morgen früh um sechs, jetzt mit der
+richtigen Abfrage. Und der GuideOS-VM-Durchlauf, der seit Dienstag
+liegt.
+
 ## Hier war Schluss (Stand 2026-12-01, Dienstag) – 1.9.0 vormittags, 1.9.1 abends
 
 **Zwei Fassungen an einem Tag, und die zweite bestand aus dem, was

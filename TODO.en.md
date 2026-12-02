@@ -172,6 +172,40 @@ something quietly. Not one would have surfaced on its own.
   gh workflow run Tests --ref main -f breit=true
   ```
 
+### From the second day of running the 1.9 series (2026-12-02)
+
+Two releases, both from feedback – **neither from a test.**
+
+- [x] **Preloading the search index warmed the wrong query.** It
+  counted without the permission check; that check lives *inside*
+  the query in MailBurg and attaches an `EXISTS` over the locations
+  table to every row. Without a view, that table is never read.
+
+  Measured across 595,480 messages: 7.7 ms without, 318 ms with the
+  permission check, 0.1 ms for the hit list. **The list is cheap,
+  the hit count is expensive** – it checks every row, while the list
+  stops after fifty hits. On the company server that became 90
+  seconds, while preloading reported 0.4.
+
+  **That explains the finding from 2026-11-04.** The four
+  explanations measured and refuted back then were all measured on
+  the command line – where there are no users and therefore no
+  permission check. Four weeks spent measuring the wrong query.
+  *Measuring only beats guessing if you measure the right thing.*
+
+- [x] **An existing archive had »Mailarchiv« appended** – turning
+  `~/Archiv/E-Mails` into `~/Archiv/E-Mails/Mailarchiv`. Reported by
+  joka63 from a fresh NixOS installation.
+
+  **The heavier part was not in the report:** it made the reuse
+  prompt unreachable, even though the wizard promises it on its first
+  page. Anyone who missed this created a second, empty archive inside
+  the full one and faced an interface without their mail.
+
+  Stephan's judgement – »a bug that could trip up anyone« – was
+  better than mine: I had pointed at the workarounds and overlooked
+  what the result looks like to the user.
+
 ### From setting up on the company server (2026-12-01)
 
 1.9.0 went out in the morning, was deployed on the company server at
