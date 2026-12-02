@@ -1,3 +1,13 @@
+mailburg (1.9.3) unstable; urgency=medium
+
+  * Ein vorhandenes Archiv behaelt beim Einrichten seinen Namen. Wer
+    dessen Ordner waehlte, bekam daraus ".../Mailarchiv" - und damit
+    war zugleich die Frage "Moechten Sie dieses weiterverwenden?"
+    unerreichbar, weil der Pfad vorher umgebogen wurde. Gemeldet von
+    joka63 aus einer frischen Installation auf NixOS.
+
+ -- Stephan Roesner <noreply@github.com>  Wed, 02 Dec 2026 14:00:00 +0100
+
 mailburg (1.9.2) unstable; urgency=medium
 
   * Das Vorladen des Suchindex waermte die falsche Abfrage: Es zaehlte

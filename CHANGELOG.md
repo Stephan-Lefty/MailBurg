@@ -9,6 +9,31 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.9.3] – 2026-12-02
+
+### Behoben
+
+- **Ein vorhandenes Archiv behält seinen Namen.** Wer beim Einrichten
+  den Ordner eines bestehenden Archivs wählte, bekam daraus
+  `…/Mailarchiv` – aus `~/Archiv/E-Mails` wurde
+  `~/Archiv/E-Mails/Mailarchiv`.
+
+  Die Regel dahinter ist für sich richtig: Ein nicht leerer Ordner
+  bekommt einen Unterordner, damit niemand aus Versehen sein ganzes
+  Benutzerverzeichnis zum Archiv macht. **Nur ist ein vorhandenes
+  Archiv eben auch nicht leer.**
+
+  **Der schwerere Teil war unsichtbar:** Dadurch wurde die Frage
+  »Möchten Sie dieses weiterverwenden?« unerreichbar. Sie prüft beim
+  Weiterblättern, ob im gewählten Ziel ein Archiv liegt – und das Ziel
+  zeigte da längst auf den neuen Unterordner. Der Assistent sagt auf
+  seiner ersten Seite zu, ein vorhandenes Archiv zu erkennen und
+  weiterzuverwenden; über den Knopf ging genau das nicht. Nur wer den
+  Pfad von Hand eintippte, kam durch.
+
+  Gemeldet von joka63 aus einer frischen Installation auf NixOS mit
+  bereits vorhandenem Archiv.
+
 ## [1.9.2] – 2026-12-02
 
 **Das Vorladen des Suchindex hat nichts bewirkt** – und der Grund
@@ -4275,6 +4300,7 @@ Erste Fassung. Der Unterbau steht; Oberfläche und IMAP fehlen noch.
 - [RECHTLICHES.md](RECHTLICHES.md) zur Rechtslage in Deutschland, Österreich und
   der Schweiz.
 
+[1.9.3]: https://github.com/Stephan-Lefty/MailBurg/compare/v1.9.2...v1.9.3
 [1.9.2]: https://github.com/Stephan-Lefty/MailBurg/compare/v1.9.1...v1.9.2
 [1.9.1]: https://github.com/Stephan-Lefty/MailBurg/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/Stephan-Lefty/MailBurg/compare/v1.8.5...v1.9.0
