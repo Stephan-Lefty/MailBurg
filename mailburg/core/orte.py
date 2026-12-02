@@ -42,6 +42,65 @@ VORGABENAME = "Mailarchiv"
 SICHERUNGSNAME = "MailBurg-Sicherung"
 
 
+def ist_archiv(ordner: Path) -> bool:
+    """Liegt in diesem Ordner schon ein Archiv?
+
+    **Hier und nicht in ``ui/assistent.py``.** Beide Funktionen
+    standen zuerst dort, weil der Ordnerdialog sie braucht – und
+    damit waren sie nur mit Qt prüfbar. Eine Pfadentscheidung ist
+    aber keine Frage der Oberfläche: Dieselbe Regel gilt für jeden,
+    der künftig einen Archivordner entgegennimmt, auch auf der
+    Kommandozeile. Derselbe Grund wie bei ``search/maske.py`` und
+    ``server/einrichtung.py``.
+
+    Am ``archive.json`` erkannt und nicht über ``Archive.open()``: Die
+    Frage stellt sich, bevor irgendetwas geöffnet wird, und ein
+    verschlüsseltes Archiv verlangte sonst hier schon das Passwort.
+    """
+    return (ordner / "archive.json").is_file()
+
+
+def zielordner(gewaehlt: Path) -> Path:
+    """Welcher Ordner aus der Wahl des Anwenders wirklich wird.
+
+    **Ein vorhandenes Archiv bleibt, wie es ist.** Das war der Fehler,
+    den joka63 am 2026-12-02 aus einer frischen NixOS-Installation
+    gemeldet hat:
+
+        Jetzt ist es unmöglich (geworden?), einen Ordner mit einem
+        anderen Namen als »Mailarchiv« auszuwählen. Aus z.B.
+        $HOME/Archiv/E-Mails macht MailBurg immer
+        $HOME/Archiv/E-Mails/Mailarchiv.
+
+    Die Regel »nicht leer, also einen Unterordner anlegen« ist für
+    sich richtig – sie verhindert, dass jemand aus Versehen sein
+    ganzes Benutzerverzeichnis zum Archiv macht. Nur ist ein
+    vorhandenes Archiv eben auch nicht leer, und dann griff sie
+    falsch.
+
+    **Schlimmer als der umbenannte Ordner:** Dadurch wurde die
+    Weiterverwenden-Frage unerreichbar. Sie steht in
+    ``validatePage()`` und prüft, ob im Ziel ein ``archive.json``
+    liegt – nur zeigte das Ziel da längst auf den neuen Unterordner.
+    Der Assistent sagt auf der ersten Seite zu: *»Sie haben schon ein
+    Archiv? Geben Sie im nächsten Schritt dessen Ordner an – MailBurg
+    erkennt es und verwendet es weiter.«* Über den Knopf ging genau
+    das nicht mehr; nur wer den Pfad von Hand eintippte, kam durch.
+
+    *Eine Zusage, die der Code nicht hält, ist schlimmer als eine
+    fehlende Funktion* – sie schickt den Anwender auf einen Weg, den
+    es nicht gibt.
+    """
+    if ist_archiv(gewaehlt):
+        return gewaehlt
+    # Wer einen leeren Ordner wählt, meint ihn selbst. Wer sein
+    # Benutzerverzeichnis wählt, meint das sicher nicht – dort kommt
+    # ein Unterordner hinein.
+    if gewaehlt == Path.home() or any(gewaehlt.iterdir()):
+        return gewaehlt / VORGABENAME
+    return gewaehlt
+
+
 @dataclass(frozen=True)
 class Ort:
     """Ein möglicher Ablageort."""

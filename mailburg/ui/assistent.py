@@ -370,57 +370,6 @@ class WillkommenSeite(QWizardPage):
         return True
 
 
-def ist_archiv(ordner: Path) -> bool:
-    """Liegt in diesem Ordner schon ein Archiv?
-
-    Am ``archive.json`` erkannt und nicht über ``Archive.open()``: Die
-    Frage stellt sich, bevor irgendetwas geöffnet wird, und ein
-    verschlüsseltes Archiv verlangte sonst hier schon das Passwort.
-    """
-    return (ordner / "archive.json").is_file()
-
-
-def zielordner(gewaehlt: Path) -> Path:
-    """Welcher Ordner aus der Wahl des Anwenders wirklich wird.
-
-    **Ein vorhandenes Archiv bleibt, wie es ist.** Das war der Fehler,
-    den joka63 am 2026-12-02 aus einer frischen NixOS-Installation
-    gemeldet hat:
-
-        Jetzt ist es unmöglich (geworden?), einen Ordner mit einem
-        anderen Namen als »Mailarchiv« auszuwählen. Aus z.B.
-        $HOME/Archiv/E-Mails macht MailBurg immer
-        $HOME/Archiv/E-Mails/Mailarchiv.
-
-    Die Regel »nicht leer, also einen Unterordner anlegen« ist für
-    sich richtig – sie verhindert, dass jemand aus Versehen sein
-    ganzes Benutzerverzeichnis zum Archiv macht. Nur ist ein
-    vorhandenes Archiv eben auch nicht leer, und dann griff sie
-    falsch.
-
-    **Schlimmer als der umbenannte Ordner:** Dadurch wurde die
-    Weiterverwenden-Frage unerreichbar. Sie steht in
-    ``validatePage()`` und prüft, ob im Ziel ein ``archive.json``
-    liegt – nur zeigte das Ziel da längst auf den neuen Unterordner.
-    Der Assistent sagt auf der ersten Seite zu: *»Sie haben schon ein
-    Archiv? Geben Sie im nächsten Schritt dessen Ordner an – MailBurg
-    erkennt es und verwendet es weiter.«* Über den Knopf ging genau
-    das nicht mehr; nur wer den Pfad von Hand eintippte, kam durch.
-
-    *Eine Zusage, die der Code nicht hält, ist schlimmer als eine
-    fehlende Funktion* – sie schickt den Anwender auf einen Weg, den
-    es nicht gibt.
-    """
-    if ist_archiv(gewaehlt):
-        return gewaehlt
-    # Wer einen leeren Ordner wählt, meint ihn selbst. Wer sein
-    # Benutzerverzeichnis wählt, meint das sicher nicht – dort kommt
-    # ein Unterordner hinein.
-    if gewaehlt == Path.home() or any(gewaehlt.iterdir()):
-        return gewaehlt / orte.VORGABENAME
-    return gewaehlt
-
-
 class ArchivSeite(QWizardPage):
     """Wohin das Archiv kommt und nach welchen Regeln es geführt wird."""
 
@@ -727,7 +676,7 @@ class ArchivSeite(QWizardPage):
             self, "Ordner für das Archiv", self.pfad.text()
         )
         if gewaehlt:
-            self.pfad.setText(str(zielordner(Path(gewaehlt))))
+            self.pfad.setText(str(orte.zielordner(Path(gewaehlt))))
 
     @staticmethod
     def _archivname(ziel: Path) -> str:

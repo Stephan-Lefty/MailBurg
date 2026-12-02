@@ -32,7 +32,7 @@ import unittest
 from pathlib import Path
 
 from mailburg.core import orte
-from mailburg.ui.assistent import ist_archiv, zielordner
+from mailburg.core.orte import ist_archiv, zielordner
 
 
 def _archiv_anlegen(wo: Path) -> Path:
