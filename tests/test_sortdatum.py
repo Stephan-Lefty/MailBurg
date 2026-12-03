@@ -69,6 +69,58 @@ def _aufnehmen(index, betreff: str, datum: str, kennung: str,
 
 #: Der Tag, an dem im Firmenarchiv 589.058 Mails in einem Zug
 #: aufgenommen wurden – und mit ihnen die beiden gefälschten.
+def _schema_ohne_sortdatum() -> str:
+    """Das Schema, wie es die Fassung vor 1.9.0 anlegte.
+
+    **Mitsamt dem Kommentarblock davor und dem Komma dahinter.** Ein
+    schlichtes Suchmuster traf daneben, weil zwischen der vorigen
+    Spalte und dieser zwanzig Zeilen Begründung stehen – und ein
+    zeilenweiser Filter ließ ein Komma vor der schließenden Klammer
+    zurück. Beide Male meldete nicht der Test den Fehler, sondern
+    SQLite.
+
+    **Nicht über ``ALTER TABLE … DROP COLUMN``.** Der erste Anlauf
+    tat genau das und war lokal grün, in der CI rot::
+
+        sqlite3.OperationalError: error in table messages after
+        drop column: incomplete input
+
+    SQLite liest beim Entfernen einer Spalte die gespeicherte
+    ``CREATE TABLE``-Anweisung neu ein, und das Schema dieses
+    Projekts ist voller ``--``-Kommentare. Ältere Fassungen kommen
+    damit nicht zurecht. *In diesem Index lässt sich keine Spalte
+    entfernen, solange die Kommentare dort stehen.*
+    """
+    import re
+
+    from mailburg.core import index as index_modul
+
+    ohne = re.sub(
+        r",\n(?:[ \t]*--.*\n)*[ \t]*sortdatum\s+TEXT\n\);",
+        "\n);", index_modul._SCHEMA)
+    ohne = "\n".join(z for z in ohne.splitlines() if "sortdatum" not in z)
+    if "sortdatum" in ohne:
+        raise AssertionError("Das Schema sieht anders aus als angenommen")
+    return ohne
+
+
+def _altbestand(pfad) -> None:
+    """Macht aus dem Index eines frischen Archivs einen von vor 1.9.0."""
+    import os
+    import sqlite3
+
+    from mailburg.core.archive import Archive
+
+    with Archive.open(pfad) as archiv:
+        ort = archiv.index.path
+    sqlite3.connect(ort).close()
+    os.remove(ort)
+    db = sqlite3.connect(ort)
+    db.executescript(_schema_ohne_sortdatum())
+    db.commit()
+    db.close()
+
+
 UMZUG = "2026-10-07T12:00:00+02:00"
 
 #: Und ein Abruf von danach.
@@ -239,33 +291,7 @@ class NachruestenTest(unittest.TestCase):
 
         # Ein Index, wie ihn die Fassung vor dieser gebaut hätte: ohne
         # die Spalte und ohne ihren Index.
-        #
-        # **Mitsamt dem Kommentarblock davor und dem Komma dahinter.**
-        # Ein schlichtes Suchmuster traf daneben, weil zwischen der
-        # vorigen Spalte und dieser zwanzig Zeilen Begründung stehen –
-        # und ein zeilenweiser Filter ließ ein Komma vor der
-        # schließenden Klammer zurück. Beide Male meldete nicht der
-        # Test den Fehler, sondern SQLite.
-        import re
-
-        ohne = re.sub(
-            r",\n(?:[ \t]*--.*\n)*[ \t]*sortdatum\s+TEXT\n\);",
-            "\n);", index_modul._SCHEMA)
-        ohne = "\n".join(z for z in ohne.splitlines()
-                         if "sortdatum" not in z)
-        self.assertNotIn("sortdatum", ohne,
-                         "Das Schema sieht anders aus als angenommen")
-
-        with Archive.open(pfad) as archiv:
-            ort = archiv.index.path
-        sqlite3.connect(ort).close()
-        import os
-
-        os.remove(ort)
-        db = sqlite3.connect(ort)
-        db.executescript(ohne)
-        db.commit()
-        db.close()
+        _altbestand(pfad)
 
         with Archive.open(pfad) as archiv:
             _aufnehmen(archiv.index, "Alt",
@@ -307,17 +333,218 @@ class NachruestenTest(unittest.TestCase):
         pfad = pathlib.Path(ordner.name) / "Probe"
         Archive.create(pfad).close()
 
+        with Archive.open(pfad) as archiv:
+            archiv.add(_mail("A", "Mon, 03 Mar 2025 10:00:00 +0100", "a"),
+                       account="probe", folder="INBOX")
+
         with mock.patch.object(
-                Index, "_frisch_gefuellt", autospec=True) as gefuellt:
-            with Archive.open(pfad) as archiv:
-                archiv.add(_mail("A", "Mon, 03 Mar 2025 10:00:00 +0100", "a"),
-                           account="probe", folder="INBOX")
+                Index, "_nachruesten", autospec=True) as geruestet:
             with Archive.open(pfad):
                 pass
 
-        aufrufe = [a.args[2] for a in gefuellt.call_args_list]
+        aufrufe = [a.args[2] for a in geruestet.call_args_list]
         self.assertNotIn("sortdatum", aufrufe,
                          f"beim Öffnen eines fertigen Index gefüllt: {aufrufe}")
+
+
+class AbgebrocheneNachruestungTest(unittest.TestCase):
+    """Eine abgebrochene Nachrüstung läuft beim nächsten Öffnen erneut.
+
+    **Der Befund kommt aus dem Betrieb und ist ein Regressionsfehler
+    der Fassung 1.9.0.** Stephan am 03.12.2026: *»Warum sind bei der
+    Suche die Mails nicht mehr chronologisch aufgeführt?«*
+    Nachgesehen im Firmenarchiv: von 595.701 Mails hatten 221 ein
+    Sortierdatum – genau die, die nach der Aktualisierung neu
+    hereinkamen.
+
+    **Die Ursache, nachgestellt am 03.12.2026.** Pythons ``sqlite3``
+    eröffnet eine Transaktion nur vor INSERT, UPDATE und DELETE,
+    nicht vor DDL. Nach ``ALTER TABLE`` ist ``in_transaction``
+    falsch, nach dem ``UPDATE`` wahr: Die Spalte ist festgeschrieben,
+    während das Füllen noch läuft. Der Dienstneustart am 01.12. fiel
+    in dieses Fenster – bei 7,26 GB ist es minutenlang offen – und
+    rollte nur das Füllen zurück.
+
+    **Und die alte Prüfung sah auf die Spalte.** Die war da, also
+    lief das Füllen nie wieder an. Ein einmaliger Abbruch war
+    endgültig, ohne Fehlermeldung.
+    """
+
+    def _archiv_mit_mails(self):
+        from mailburg.core.archive import Archive
+
+        ordner = tempfile.TemporaryDirectory()
+        self.addCleanup(ordner.cleanup)
+        pfad = pathlib.Path(ordner.name) / "Probe"
+        Archive.create(pfad).close()
+        with Archive.open(pfad) as archiv:
+            for nr, tag in enumerate(("03", "11", "27"), start=1):
+                archiv.add(
+                    _mail(f"Mail {nr}",
+                          f"Mon, {tag} Mar 2025 10:00:00 +0100", f"m{nr}"),
+                    account="probe", folder="INBOX")
+        return pfad
+
+    def test_eine_leere_spalte_ohne_vermerk_wird_nachgefuellt(self):
+        """**Genau Stephans Zustand.** Mit der Fassung 1.9.3 ist
+        dieser Test rot: Sie sieht die Spalte, hält die Nachrüstung
+        für erledigt und lässt den Altbestand leer stehen."""
+        from mailburg.core.archive import Archive
+
+        pfad = self._archiv_mit_mails()
+
+        # Den Zustand nach dem Abbruch herstellen: Spalte vorhanden,
+        # leer, und kein Vermerk darüber, dass gefüllt worden wäre.
+        with Archive.open(pfad) as archiv:
+            archiv.index.db.execute("UPDATE messages SET sortdatum = NULL")
+            archiv.index.db.execute("DELETE FROM nachruestung")
+            archiv.index.db.commit()
+
+        with Archive.open(pfad) as archiv:
+            leer = archiv.index.db.execute(
+                "SELECT COUNT(*) FROM messages WHERE sortdatum IS NULL"
+            ).fetchone()[0]
+            betreffs = [t.subject for t in archiv.index.search("")]
+
+        self.assertEqual(
+            leer, 0,
+            "Der Altbestand blieb ohne Sortierdatum – dann zeigt die "
+            "Trefferliste die Einfügereihenfolge")
+        self.assertEqual(betreffs, ["Mail 3", "Mail 2", "Mail 1"])
+
+    def _abbruch_herstellen(self, pfad):
+        """Spalte da, leer, kein Vermerk – der Zustand vom 01.12."""
+        from mailburg.core.archive import Archive
+
+        with Archive.open(pfad) as archiv:
+            archiv.index.db.execute("UPDATE messages SET sortdatum = NULL")
+            archiv.index.db.execute("DELETE FROM nachruestung")
+            archiv.index.db.commit()
+
+    def test_ein_abbruch_nimmt_die_neue_spalte_mit(self):
+        """**Das ist die Klammer, die am 01.12. fehlte** – und der
+        harte Beweis dafür.
+
+        Dort war das ``ALTER TABLE`` schon festgeschrieben, während
+        das ``UPDATE`` noch lief: Pythons ``sqlite3`` eröffnet vor
+        DDL keine Transaktion. Der Dienststopp rollte deshalb nur
+        das Füllen zurück und ließ eine leere Spalte stehen.
+
+        Geprüft wird deshalb nicht, ob *irgendeine* Transaktion offen
+        ist – nach einem ``UPDATE`` ist sie das immer, auch ohne
+        ``BEGIN``. Geprüft wird, dass die Spalte nach dem Abbruch
+        **nicht mehr da ist**. Nur dann umfasste die Transaktion
+        wirklich beides.
+        """
+        import sqlite3
+        from unittest import mock
+
+        from mailburg.core.archive import Archive
+        from mailburg.core.index import Index
+
+        pfad = self._archiv_mit_mails()
+        with Archive.open(pfad) as archiv:
+            ort = archiv.index.path
+        _altbestand(pfad)
+
+        with mock.patch.object(
+                Index, "_vermerken",
+                side_effect=RuntimeError("Dienst gestoppt")):
+            with self.assertRaises(RuntimeError):
+                with Archive.open(pfad):
+                    pass
+
+        db = sqlite3.connect(ort)
+        try:
+            spalten = {z[1] for z in db.execute("PRAGMA table_info(messages)")}
+        finally:
+            db.close()
+
+        self.assertNotIn(
+            "sortdatum", spalten,
+            "Die Spalte überlebte den Abbruch – dann hält der nächste "
+            "Start die Nachrüstung für erledigt und füllt nie nach")
+
+        # Und der nächste Start erledigt beides.
+        with Archive.open(pfad) as archiv:
+            spalten = {z[1] for z in archiv.index.db.execute(
+                "PRAGMA table_info(messages)")}
+            vermerke = [z[0] for z in archiv.index.db.execute(
+                "SELECT marke FROM nachruestung")]
+
+        self.assertIn("sortdatum", spalten)
+        self.assertIn("messages.sortdatum", vermerke)
+
+    def test_ein_abbruch_hinterlaesst_keinen_vermerk(self):
+        """Und das nächste Öffnen holt es nach.
+
+        **Der Vermerk ist das Zeugnis, nicht die Spalte.** Bricht das
+        Füllen ab, darf er nicht stehen – sonst gilt eine
+        Nachrüstung als erledigt, die keine war. Genau daran lag es,
+        dass Stephans Archiv zwei Tage lang unsortiert suchte, ohne
+        dass irgendwo ein Fehler stand.
+        """
+        import sqlite3
+        from unittest import mock
+
+        from mailburg.core.archive import Archive
+        from mailburg.core.index import Index
+
+        pfad = self._archiv_mit_mails()
+        self._abbruch_herstellen(pfad)
+        with Archive.open(pfad) as archiv:
+            ort = archiv.index.path
+        self._abbruch_herstellen(pfad)
+
+        with mock.patch.object(
+                Index, "_vermerken",
+                side_effect=RuntimeError("Dienst gestoppt")):
+            with self.assertRaises(RuntimeError):
+                with Archive.open(pfad):
+                    pass
+
+        db = sqlite3.connect(ort)
+        try:
+            vermerke = [z[0] for z in db.execute("SELECT marke FROM nachruestung")]
+            leer = db.execute(
+                "SELECT COUNT(*) FROM messages WHERE sortdatum IS NULL"
+            ).fetchone()[0]
+        finally:
+            db.close()
+
+        self.assertNotIn(
+            "messages.sortdatum", vermerke,
+            "Eine abgebrochene Nachrüstung gilt als erledigt")
+        self.assertEqual(leer, 3, "Das Füllen wurde nicht zurückgerollt")
+
+        # Und jetzt der Beweis, dass es sich von selbst heilt.
+        with Archive.open(pfad) as archiv:
+            offen = archiv.index.db.execute(
+                "SELECT COUNT(*) FROM messages WHERE sortdatum IS NULL"
+            ).fetchone()[0]
+        self.assertEqual(offen, 0, "Der zweite Start heilte es nicht")
+
+    def test_ein_neues_archiv_rechnet_nicht_bei_jedem_oeffnen(self):
+        """**Sonst holt sich jedes Öffnen eine Schreibsperre.** Ein
+        neu angelegtes Archiv entsteht vollständig; es braucht gar
+        keine Nachrüstung. Ohne Vermerk darüber hielte es sich bei
+        jedem Start für nachrüstbedürftig – auch dort, wo nur
+        gelesen werden soll."""
+        from unittest import mock
+
+        from mailburg.core.archive import Archive
+        from mailburg.core.index import Index
+
+        pfad = self._archiv_mit_mails()
+
+        with mock.patch.object(
+                Index, "_nachruesten", autospec=True) as geruestet:
+            with Archive.open(pfad):
+                pass
+
+        self.assertEqual(
+            geruestet.call_args_list, [],
+            "Ein frisch angelegtes Archiv wurde nachgerüstet")
 
 
 class SummeTest(unittest.TestCase):

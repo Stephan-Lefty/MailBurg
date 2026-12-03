@@ -3,6 +3,142 @@
 Landkarte des Repositorys. Ergänzt [README.md](README.md) und
 [TODO.md](TODO.md), wiederholt sie nicht.
 
+## Hier war Schluss (Stand 2026-12-03, Donnerstag) – eine Migration, die beim Abbruch aufgibt
+
+**Ein Regressionsfehler meiner eigenen Änderung vom 01.12., zwei Tage
+im Produktivbetrieb unbemerkt.** Stephan mit einem Bildschirmfoto:
+*»Warum sind bei der Suche die Mails nicht mehr chronologisch
+aufgeführt?«*
+
+### Die Messung, die alles klärte – zwei Zahlen
+
+Die Trefferliste zeigte bei 24 Treffern ein Muster, das nach
+Einfügereihenfolge aussah: 02.12.2026, 30.11.2026, dann 14.10.2025,
+20.10.2025, 23.10.2025, 30.12.2025 … gruppenweise aufsteigend. Aus
+dem Quelltext war nichts zu sehen – `ORDER BY m.sortdatum DESC` stand
+richtig da, die Suchbedingung war richtig, die Migration richtig.
+
+**Statt weiter zu lesen, habe ich gemessen.** Ein Befehl an Stephan:
+
+```powershell
+python -c "import sqlite3; db=sqlite3.connect(r'…\index\….db'); print(db.execute('SELECT COUNT(*), COUNT(sortdatum) FROM messages').fetchone())"
+```
+
+Antwort: **595701, 221**. Von 595.701 Mails hatten 221 ein
+Sortierdatum – genau die, die nach der Aktualisierung neu
+hereinkamen. Der ganze Altbestand stand auf NULL, und dann zeigt
+SQLite die Einfügereihenfolge.
+
+*Dieselbe Lehre wie am 02.12., nur einen Tag später angewandt statt
+vier Wochen.*
+
+### Warum eine festgeschriebene Spalte eine leere Spalte sein kann
+
+Nachgestellt, nicht erinnert – 30 Zeilen in den Notizordner:
+
+```python
+db.execute("ALTER TABLE messages ADD COLUMN sortdatum TEXT")
+print(db.in_transaction)      # False
+db.execute("UPDATE messages SET sortdatum = date")
+print(db.in_transaction)      # True
+db.close()                    # ohne commit
+# Ergebnis: Spalte vorhanden, 0 von 5000 gefüllt
+```
+
+**Pythons `sqlite3` eröffnet eine Transaktion nur vor `INSERT`,
+`UPDATE` und `DELETE` – nicht vor DDL.** Die neue Spalte ist also
+schon festgeschrieben, während das Füllen noch läuft. Wird der
+Prozess in diesem Fenster beendet, rollt SQLite **nur das Füllen**
+zurück.
+
+Bei 7,26 GB ist dieses Fenster minutenlang offen. Am 01.12. sah die
+Migration auf dem Firmenserver wie ein Hänger aus – »timed out«,
+»database is locked« –, der Dienst wurde gestoppt, und damit war die
+Nachrüstung für immer halb erledigt.
+
+### Der eigentliche Konstruktionsfehler
+
+`_spalten_ergaenzen()` fragte »gibt es die Spalte?«. Die Antwort war
+ja, also lief das Füllen nie wieder an.
+
+**Ein einmaliger Abbruch war endgültig.** Ohne Fehlermeldung, ohne
+zweite Chance – nur eine Trefferliste in willkürlicher Ordnung, die
+niemand als Fehler erkennt, bis jemand genau hinsieht.
+
+**Behoben über eine Vermerktabelle `nachruestung`.** Spalte anlegen,
+füllen und vermerken liegen jetzt in einer Transaktion
+(`BEGIN IMMEDIATE`). Bricht es ab, ist auch die Spalte wieder weg und
+alles läuft beim nächsten Start erneut. *Der Vermerk, nicht die
+Spalte, ist das Zeugnis.*
+
+Drei Feinheiten, die dazugehören:
+
+- **`WHERE sortdatum IS NULL` im Nachfüllbefehl.** Wem die 1.9.0
+  durchlief, der hat gefüllte Spalten aber keinen Vermerk – bei ihm
+  greift der Befehl auf keine einzige Zeile zu. Ohne das `WHERE`
+  würde die Korrektur alle bestrafen, bei denen es geklappt hat.
+- **Nicht auf NULL prüfen statt auf den Vermerk.** `date` darf leer
+  sein; eine Mail ohne Datum behält auch nach dem Füllen NULL. Eine
+  NULL-Prüfung würde das volle `UPDATE` bei *jedem* Öffnen neu
+  anwerfen – aus einem einmal zu langen Start würde ein dauerhaft zu
+  langer.
+- **Ein neu angelegtes Archiv bekommt den Vermerk sofort.** Es
+  entsteht vollständig und braucht keine Nachrüstung; ohne Vermerk
+  hielte es sich bei jedem Öffnen für nachrüstbedürftig und holte
+  sich dafür eine Schreibsperre – auch dort, wo nur gelesen wird.
+  **Dieses Loch steckte in meiner ersten Fassung der Korrektur.**
+
+### Zwei Gegenproben, und die erste war wertlos
+
+Der erste Versuch: alter Code, neue Tests. **Rot – aber aus dem
+falschen Grund.** Die Tests scheiterten an fehlenden Namen
+(`_nachruesten`, `nachruestung`), nicht an falschem Verhalten. Das
+beweist nichts.
+
+Die richtige Gegenprobe dreht die *geprüfte Entscheidung* zurück und
+lässt alles andere stehen:
+
+```
+if not fehlt:   # GEGENPROBE: die alte Pruefung
+    continue
+```
+
+→ `AssertionError: 3 != 0` – genau Stephans Fehler. Und ohne
+`BEGIN IMMEDIATE` → `'sortdatum' unexpectedly found in {…}`.
+
+**Der zweite Test war anfangs auch zu schwach.** Er prüfte, ob beim
+Vermerk eine Transaktion offen ist – nach einem `UPDATE` ist sie das
+immer, auch ohne `BEGIN`. Er wäre grün geblieben. Jetzt prüft er, ob
+die **Spalte** nach dem Abbruch weg ist; nur das beweist, dass die
+Transaktion beides umfasste.
+
+### Was daraus als Regel folgt
+
+**Eine Migration, die Minuten dauert, muss den Abbruch als Normalfall
+einplanen – nicht als Ausnahme.** Niemand wartet minutenlang vor
+einem scheinbar hängenden Server, ohne irgendwann abzubrechen. Dass
+er es tut, ist vorhersehbar und gehört in den Entwurf, nicht in die
+Fehlersuche danach.
+
+### Nebenbefund aus einer ResourceWarning
+
+Wirft `_ensure_schema()`, blieb die Datenbankverbindung offen – es
+gab kein Objekt mehr, an dem jemand `close()` hätte rufen können.
+Betroffen: `IndexOutdated`, `SqliteZuAlt`, jede abgebrochene
+Nachrüstung. **Unter Windows ist eine offene SQLite-Datei gesperrt;
+aus dieser Ecke kamen die `WinError 32` beim Aufräumen der
+Testordner.** Jetzt schließt der Konstruktor sie, bevor er
+weiterwirft.
+
+### Offen
+
+- **Der Firmenindex trägt noch den Schaden:** 595.480 Mails ohne
+  Sortierdatum. Entweder die nächste Fassung füllt beim ersten Start
+  nach, oder von Hand – in beiden Fällen außerhalb der Arbeitszeit,
+  es ist dasselbe `UPDATE`, das am 01.12. den Dienst sperrte.
+
+2593 Tests grün.
+
 ## Hier war Schluss (Stand 2026-12-02, Mittwoch) – vier Wochen die falsche Abfrage gemessen
 
 **Zwei Fassungen, beide aus Rückmeldungen.** Und der erste Befund des

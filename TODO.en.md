@@ -17,6 +17,13 @@ Schluss«.
 **What most of them have in common:** they break nothing, they omit
 something quietly. Not one would have surfaced on its own.
 
+- [ ] **Backfill the company index.** The bug is fixed (see
+  2026-12-03 below), but the index on the server still carries the
+  damage: 595,480 messages without a sort date. Either with the next
+  release – it backfills on first start – or by hand beforehand.
+  **Either way outside working hours:** it is the same `UPDATE` that
+  locked the service for minutes on 2026-12-01.
+
 - [ ] **A message fetched by the service is missing its attachment
   text in the index.** The message is fully archived, the PDF opens –
   but not a word from it can be found. Measured: the same fetch by
@@ -171,6 +178,46 @@ something quietly. Not one would have surfaced on its own.
   ```bash
   gh workflow run Tests --ref main -f breit=true
   ```
+
+### The hit list was no longer sorted (2026-12-03)
+
+- [x] **A regression from 1.9.0, unnoticed in production for two
+  days.** Stephan: *»Warum sind bei der Suche die Mails nicht mehr
+  chronologisch aufgeführt?«* – why are search results no longer in
+  chronological order? Measured: of 595,701 messages, **221** had a
+  sort date – exactly the ones fetched after the upgrade.
+
+  **The cause is a quirk of Python's `sqlite3`:** it opens a
+  transaction only before `INSERT`, `UPDATE` and `DELETE`, never
+  before DDL. Reproduced – after `ALTER TABLE`, `in_transaction` is
+  false; after the `UPDATE`, true. So the column was already
+  committed while the backfill was still running; the service restart
+  on 2026-12-01 fell into that window and rolled back the backfill
+  only.
+
+  **And the check looked at the column, not at its contents.** The
+  column was there, so the backfill never ran again. A single abort
+  was final – no error message, no second chance.
+
+  **Fixed with a marker written inside the same transaction:** if it
+  aborts, the column is gone too and everything runs again. *The
+  marker, not the column, is the record.*
+
+  **The lesson:** a migration that takes minutes has to treat being
+  aborted as the normal case, not the exception. Nobody waits minutes
+  in front of an apparently hung server without eventually pressing
+  Ctrl-C – that is foreseeable and belongs in the design.
+
+  **And that this time the check was a measurement**, not a reading
+  of the source. Two numbers from the live database – `COUNT(*)` and
+  `COUNT(sortdatum)` – settled in one go what the source could not
+  show. Same lesson as 2026-12-02, applied a day later instead of
+  four weeks later.
+
+- [x] **Side finding: a failed index check left the database open.**
+  If setup throws, no object remains for anyone to call `close()` on.
+  On Windows an open SQLite file is locked – that is where the
+  `WinError 32` on test-directory cleanup came from.
 
 ### From the second day of running the 1.9 series (2026-12-02)
 

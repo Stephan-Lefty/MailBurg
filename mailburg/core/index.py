@@ -227,8 +227,20 @@ class Index:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
-        self._configure()
-        self._ensure_schema()
+        # **Scheitert das Einrichten, muss die Verbindung zu sein.**
+        # Sonst gibt es kein Objekt, an dem noch jemand ``close()``
+        # rufen könnte – die Datei bleibt offen, bis der Müllsammler
+        # vorbeikommt. Unter Windows ist eine offene SQLite-Datei
+        # gesperrt; aus dieser Ecke kamen die ``WinError 32`` beim
+        # Aufräumen der Testordner. Zum Tragen kommt es bei
+        # ``IndexOutdated``, ``SqliteZuAlt`` und jeder abgebrochenen
+        # Nachrüstung.
+        try:
+            self._configure()
+            self._ensure_schema()
+        except BaseException:
+            self.db.close()
+            raise
 
     def _configure(self) -> None:
         # WAL macht Lesen und Schreiben gleichzeitig möglich – die
@@ -284,7 +296,22 @@ class Index:
         Spalten kein Anlass. Neue Zeilen bekommen den richtigen Wert, alte
         stehen auf dem Vorgabewert, und wer das genauer braucht, baut den
         Index bei Gelegenheit neu.
+
+        **Erledigt ist eine Nachrüstung erst, wenn sie vermerkt ist –
+        nicht, wenn die Spalte da ist.** Siehe ``_nachruesten``.
         """
+        # Der Vermerk muss stehen, bevor die erste Nachrüstung ihn
+        # braucht; ``_SCHEMA`` läuft erst danach.
+        self.db.execute(
+            """CREATE TABLE IF NOT EXISTS nachruestung (
+                   marke    TEXT PRIMARY KEY,
+                   erledigt TEXT NOT NULL
+               )"""
+        )
+        vermerkt = {
+            zeile[0] for zeile in self.db.execute("SELECT marke FROM nachruestung")
+        }
+
         nachzuruesten = {
             "attachments": {
                 "text_zeichen": "INTEGER NOT NULL DEFAULT -1",
@@ -305,13 +332,25 @@ class Index:
                 # Die Tabelle gibt es noch gar nicht – gleich darauf legt
                 # das Schema sie vollständig an. Hier nachrüsten zu wollen
                 # hieße, in eine leere Datenbank hineinzuändern.
+                #
+                # **Der Vermerk muss trotzdem sein.** Ein neu
+                # angelegtes Archiv entsteht vollständig; ohne Vermerk
+                # hielte es sich bei jedem Öffnen für nachrüstbedürftig
+                # und holte sich dafür eine Schreibsperre – bei einem
+                # Archiv, das vielleicht nur gelesen werden soll.
+                self._vermerken(
+                    f"{tabelle}.{name}"
+                    for name in spalten
+                    if (tabelle, name) in self.NACHTRAEGLICH_FUELLEN
+                )
                 continue
             for name, art in spalten.items():
-                if name not in vorhanden:
-                    self.db.execute(
-                        f"ALTER TABLE {tabelle} ADD COLUMN {name} {art}"
-                    )
-                    self._frisch_gefuellt(tabelle, name)
+                fuellen = self.NACHTRAEGLICH_FUELLEN.get((tabelle, name))
+                marke = f"{tabelle}.{name}"
+                fehlt = name not in vorhanden
+                if not fehlt and (not fuellen or marke in vermerkt):
+                    continue
+                self._nachruesten(tabelle, name, art, fehlt, fuellen, marke)
 
     #: Was eine frisch nachgerüstete Spalte bekommt, bevor sie benutzt
     #: wird. Nur für Spalten, bei denen der Vorgabewert nicht genügt.
@@ -320,18 +359,69 @@ class Index:
         # ist NULL der kleinste Wert: Bei absteigender Sortierung
         # rutschte jede vorhandene Mail ans Ende der Liste. Der Index
         # wäre nicht kaputt, er sähe nur leer aus.
+        #
+        # **``WHERE sortdatum IS NULL`` ist nicht Kosmetik.** Es macht
+        # den Befehl wiederholbar: Wem die Nachrüstung am 2026-12-01
+        # durchlief, der hat gefüllte Spalten, aber noch keinen
+        # Vermerk – bei ihm greift der Befehl dank
+        # ``idx_messages_sortdatum`` auf keine einzige Zeile zu und ist
+        # sofort fertig, statt eine halbe Million Zeilen ein zweites
+        # Mal zu schreiben.
         ("messages", "sortdatum"): """
             UPDATE messages SET sortdatum =
                 CASE WHEN archiviert IS NOT NULL AND date > archiviert
                      THEN archiviert ELSE date END
+            WHERE sortdatum IS NULL
         """,
     }
 
-    def _frisch_gefuellt(self, tabelle: str, spalte: str) -> None:
-        """Füllt eine eben angelegte Spalte, falls sie es braucht.
+    def _nachruesten(
+        self,
+        tabelle: str,
+        spalte: str,
+        art: str,
+        fehlt: bool,
+        fuellen: str | None,
+        marke: str,
+    ) -> None:
+        """Legt eine Spalte an, füllt sie und vermerkt beides – **oder
+        nichts davon.**
 
-        **Genau einmal, beim ersten Öffnen nach der Aktualisierung.**
-        Danach gibt es die Spalte, der Zweig läuft nicht mehr an.
+        **Hier steckte der Fehler, der am 2026-12-03 im Firmenarchiv
+        auffiel.** Stephan fragte: *»Warum sind bei der Suche die
+        Mails nicht mehr chronologisch aufgeführt?«* Nachgesehen
+        waren von 595.701 Mails genau 221 mit einem Sortierdatum
+        versehen – die 221, die nach der Aktualisierung neu
+        hereinkamen. Der ganze Altbestand stand auf NULL, und dann
+        zeigt SQLite die Einfügereihenfolge.
+
+        **Warum.** Pythons ``sqlite3`` eröffnet eine Transaktion nur
+        vor INSERT, UPDATE und DELETE – nicht vor DDL. Nachgestellt
+        am 2026-12-03: Nach ``ALTER TABLE`` ist
+        ``db.in_transaction`` falsch, nach dem ``UPDATE`` wahr. Die
+        neue Spalte ist also schon festgeschrieben, während das
+        Füllen noch läuft. Wird der Dienst in diesem Fenster
+        gestoppt – und es ist bei einem 7,26-GB-Index minutenlang
+        offen –, rollt SQLite **nur das Füllen** zurück. Übrig bleibt
+        eine leere Spalte.
+
+        **Und die alte Prüfung sah genau darauf.** Sie fragte »gibt
+        es die Spalte?«; die Antwort war ja, also lief das Füllen nie
+        wieder an. Ein einmaliger Abbruch war damit endgültig, ohne
+        Fehlermeldung, ohne zweite Chance – nur eine Trefferliste in
+        willkürlicher Ordnung.
+
+        **Deshalb liegt beides jetzt in einer Transaktion**, und der
+        Vermerk in ``nachruestung`` entsteht in derselben. Bricht es
+        ab, ist auch die Spalte wieder weg und alles läuft erneut;
+        steht der Vermerk, ist es wirklich erledigt. Der Vermerk,
+        nicht die Spalte, ist das Zeugnis.
+
+        **Warum nicht einfach auf NULL prüfen.** Weil ``date`` leer
+        sein darf: Eine Mail ohne Datum behält auch nach dem Füllen
+        NULL. Eine NULL-Prüfung würde das volle ``UPDATE`` dann bei
+        **jedem** Öffnen des Archivs neu anwerfen – aus einem einmal
+        zu langen Start würde ein dauerhaft zu langer.
 
         **Wie lange es dauert, hängt am Rechner – und die Zahl, die
         hier stand, war irreführend.** Gemessen waren 0,7 Sekunden
@@ -350,9 +440,40 @@ class Index:
         **Deshalb steht hier keine Zahl mehr.** Wer aktualisiert,
         tut es außerhalb der Arbeitszeit.
         """
-        befehl = self.NACHTRAEGLICH_FUELLEN.get((tabelle, spalte))
-        if befehl:
-            self.db.execute(befehl)
+        # Ein offener Vermerk aus dem Zweig für neue Tabellen würde das
+        # ``BEGIN`` sonst mit »cannot start a transaction within a
+        # transaction« abweisen.
+        if self.db.in_transaction:
+            self.db.commit()
+        # IMMEDIATE und nicht DEFERRED: Die Schreibsperre gehört
+        # geholt, bevor die erste Zeile geändert ist. Sonst scheitert
+        # eine minutenlange Nachrüstung am Ende an einem fremden
+        # Schreiber – und beginnt beim nächsten Start von vorn.
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            if fehlt:
+                self.db.execute(f"ALTER TABLE {tabelle} ADD COLUMN {spalte} {art}")
+            if fuellen:
+                self.db.execute(fuellen)
+                self._vermerken([marke])
+            self.db.commit()
+        except BaseException:
+            self.db.rollback()
+            raise
+
+    def _vermerken(self, marken: Iterable[str]) -> None:
+        """Hält fest, dass eine Nachrüstung durch ist.
+
+        **Schreibt nur, committet nicht.** Der Vermerk gehört in die
+        Transaktion dessen, was er bezeugt – getrennt festgeschrieben
+        wäre er genau der Zeuge, der schon unterschreibt, während die
+        Arbeit noch läuft. Das war der Fehler, den er verhindern soll.
+        """
+        jetzt = datetime.now().isoformat(timespec="seconds")
+        self.db.executemany(
+            "INSERT OR REPLACE INTO nachruestung (marke, erledigt) VALUES (?, ?)",
+            [(marke, jetzt) for marke in marken],
+        )
 
     # --------------------------------------------------------------- Füllen
 

@@ -9,6 +9,51 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+### Behoben
+
+- **Die Trefferliste war nicht mehr chronologisch sortiert** – ein
+  Regressionsfehler der Fassung 1.9.0.
+
+  Stephan am 03.12.2026: *»Warum sind bei der Suche die Mails nicht
+  mehr chronologisch aufgeführt?«* Nachgesehen im Firmenarchiv: Von
+  595.701 Mails hatten **221** ein Sortierdatum – genau die, die nach
+  der Aktualisierung neu hereinkamen. Der ganze Altbestand stand auf
+  NULL, und dann zeigt SQLite die Einfügereihenfolge.
+
+  **Die Ursache ist eine Eigenheit von Pythons `sqlite3`.** Es eröffnet
+  eine Transaktion nur vor `INSERT`, `UPDATE` und `DELETE` – nicht vor
+  DDL. Nachgestellt: Nach `ALTER TABLE` ist `db.in_transaction` falsch,
+  nach dem `UPDATE` wahr. Die neue Spalte ist also schon
+  festgeschrieben, während das Füllen noch läuft. Wird der Dienst in
+  diesem Fenster gestoppt – und bei einem 7,26-GB-Index ist es
+  minutenlang offen –, rollt SQLite **nur das Füllen** zurück. Übrig
+  bleibt eine leere Spalte. Genau das geschah am 01.12. auf dem
+  Firmenserver, als die Migration wie ein Hänger aussah und der Dienst
+  neu gestartet wurde.
+
+  **Und die Prüfung sah genau darauf.** Sie fragte »gibt es die
+  Spalte?«; die Antwort war ja, also lief das Füllen nie wieder an.
+  Ein einmaliger Abbruch war damit endgültig – ohne Fehlermeldung, ohne
+  zweite Chance, nur eine Trefferliste in willkürlicher Ordnung.
+
+  **Erledigt ist eine Nachrüstung jetzt erst, wenn sie vermerkt ist.**
+  Spalte anlegen, füllen und vermerken liegen in einer Transaktion:
+  Bricht es ab, ist auch die Spalte wieder weg und alles läuft beim
+  nächsten Start erneut. Der Vermerk, nicht die Spalte, ist das
+  Zeugnis.
+
+  **Wer die 1.9.0 ohne Zwischenfall eingespielt hat, merkt nichts.**
+  Dort greift das Nachfüllen dank `WHERE sortdatum IS NULL` auf keine
+  einzige Zeile zu und ist sofort fertig, statt eine halbe Million
+  Zeilen ein zweites Mal zu schreiben.
+
+- **Eine gescheiterte Indexprüfung ließ die Datenbank offen.** Wirft
+  das Einrichten – bei veraltetem Index, zu altem SQLite oder einer
+  abgebrochenen Nachrüstung –, gab es kein Objekt mehr, an dem jemand
+  `close()` hätte rufen können. Unter Windows ist eine offene
+  SQLite-Datei gesperrt; aus dieser Ecke kamen die `WinError 32` beim
+  Aufräumen der Testordner.
+
 ## [1.9.3] – 2026-12-02
 
 ### Behoben

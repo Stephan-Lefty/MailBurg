@@ -18,6 +18,14 @@ dreißig Minuten. Die ausführliche Fassung steht jeweils in
 **Das Muster der meisten:** Sie machen nichts kaputt, sie unterlassen
 etwas stillschweigend. Keiner wäre von selbst aufgefallen.
 
+- [ ] **Den Firmenindex nachfüllen.** Behoben ist der Fehler
+  (siehe unten, 2026-12-03), aber der Index auf dem Server trägt
+  noch den Schaden: 595.480 Mails ohne Sortierdatum. Entweder mit
+  der nächsten Fassung – sie füllt beim ersten Start selbst nach –
+  oder vorher von Hand. **In beiden Fällen außerhalb der
+  Arbeitszeit:** Es ist dasselbe `UPDATE`, das am 01.12. den Dienst
+  minutenlang sperrte.
+
 - [ ] **Einer Mail aus dem Dienst-Abruf fehlt der Anhangstext im
   Index.** Die Mail liegt vollständig im Archiv, der PDF-Anhang lässt
   sich öffnen – aber kein Wort daraus ist auffindbar. Gemessen:
@@ -209,6 +217,47 @@ Test.**
   Stephans Einschätzung dazu – »ein Fehler, der jedem auf die Füße
   fallen könnte« – war besser als meine: Ich hatte auf die Umwege
   verwiesen und übersehen, wie das Ergebnis beim Anwender aussieht.
+
+### Die Trefferliste war nicht mehr sortiert (2026-12-03)
+
+- [x] **Ein Regressionsfehler der 1.9.0, zwei Tage im Betrieb
+  unbemerkt.** Stephan: *»Warum sind bei der Suche die Mails nicht
+  mehr chronologisch aufgeführt?«* Nachgesehen: von 595.701 Mails
+  hatten **221** ein Sortierdatum – genau die, die nach der
+  Aktualisierung neu hereinkamen.
+
+  **Die Ursache hängt an einer Eigenheit von Pythons `sqlite3`:** Es
+  eröffnet eine Transaktion nur vor `INSERT`, `UPDATE` und `DELETE`,
+  nicht vor DDL. Nachgestellt – nach `ALTER TABLE` ist
+  `in_transaction` falsch, nach dem `UPDATE` wahr. Die Spalte war also
+  festgeschrieben, während das Füllen noch lief; der Dienstneustart am
+  01.12. fiel in dieses Fenster und rollte nur das Füllen zurück.
+
+  **Und die Prüfung sah auf die Spalte, nicht auf ihren Inhalt.** Die
+  war da, also lief das Füllen nie wieder an. Ein einmaliger Abbruch
+  war endgültig – ohne Fehlermeldung, ohne zweite Chance.
+
+  **Behoben über einen Vermerk, der in derselben Transaktion
+  entsteht:** Bricht es ab, ist auch die Spalte wieder weg und alles
+  läuft erneut. *Der Vermerk, nicht die Spalte, ist das Zeugnis.*
+
+  **Was daraus zu lernen war:** Eine Migration, die Minuten dauert,
+  muss den Abbruch als Normalfall einplanen – nicht als Ausnahme.
+  Niemand wird minutenlang vor einem scheinbar hängenden Server
+  warten, ohne irgendwann Strg-C zu drücken; dass er es tut, ist
+  vorhersehbar und gehört in den Entwurf.
+
+  **Und dass die Prüfung diesmal eine Messung war**, keine
+  Code-Lektüre. Zwei Zahlen aus der laufenden Datenbank –
+  `COUNT(*)` und `COUNT(sortdatum)` – klärten in einem Zug, was aus
+  dem Quelltext heraus nicht zu sehen war. Dieselbe Lehre wie am
+  02.12., nur einen Tag später angewandt statt vier Wochen.
+
+- [x] **Nebenbefund: Eine gescheiterte Indexprüfung ließ die Datenbank
+  offen.** Wirft das Einrichten, gibt es kein Objekt mehr, an dem
+  jemand `close()` rufen könnte. Unter Windows ist eine offene
+  SQLite-Datei gesperrt – aus dieser Ecke kamen die `WinError 32` beim
+  Aufräumen der Testordner.
 
 ### Aus dem Einrichten auf dem Firmenserver (2026-12-01)
 

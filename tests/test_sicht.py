@@ -337,6 +337,14 @@ class KeineLuecken(unittest.TestCase):
     #: Abruf – dort gibt es keinen Benutzer, dem etwas verborgen bliebe.
     OHNE_SICHT = (
         "known_hashes", "has_location", "max_uid", "uids_im_ordner",
+        # Am 2026-12-03 dazugekommen und von diesem Test gemeldet,
+        # weil sie seither ``SELECT marke FROM nachruestung`` liest.
+        # Dort stehen Namen von Spalten und Zeitpunkte von
+        # Schemaänderungen – keine Post, kein Absender, kein Ordner.
+        # Und gelesen wird es beim Öffnen des Index, lange bevor es
+        # einen angemeldeten Benutzer gibt, dem etwas verborgen
+        # bleiben könnte.
+        "_spalten_ergaenzen",
     )
 
     def test_jede_lesende_methode_nimmt_eine_sicht(self):
