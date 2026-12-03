@@ -17,13 +17,6 @@ Schluss«.
 **What most of them have in common:** they break nothing, they omit
 something quietly. Not one would have surfaced on its own.
 
-- [ ] **Backfill the company index.** The bug is fixed (see
-  2026-12-03 below), but the index on the server still carries the
-  damage: 595,480 messages without a sort date. Either with the next
-  release – it backfills on first start – or by hand beforehand.
-  **Either way outside working hours:** it is the same `UPDATE` that
-  locked the service for minutes on 2026-12-01.
-
 - [ ] **A message fetched by the service is missing its attachment
   text in the index.** The message is fully archived, the PDF opens –
   but not a word from it can be found. Measured: the same fetch by
@@ -202,6 +195,19 @@ something quietly. Not one would have surfaced on its own.
   **Fixed with a marker written inside the same transaction:** if it
   aborts, the column is gone too and everything runs again. *The
   marker, not the column, is the record.*
+
+  **Backfilled the same evening**, with the service stopped:
+  `(595702, 591645) 194 seconds`. That is the honest figure for the
+  same work that looked like a hang on 2026-12-01 – it replaces the
+  0.7 seconds from the toy dataset. *The lesson was never »quote no
+  numbers«, but »quote no numbers from data that does not look like
+  reality«.*
+
+  **4,057 messages stayed without a sort date**, and rightly so: they
+  carry no `Date:` header. Incidentally they prove, on the real
+  thing, why the marker is needed – a check for »is the column
+  empty?« would find 4,057 open rows on every start and fire off the
+  194-second `UPDATE` again.
 
   **The lesson:** a migration that takes minutes has to treat being
   aborted as the normal case, not the exception. Nobody waits minutes

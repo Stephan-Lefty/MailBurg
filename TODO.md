@@ -18,14 +18,6 @@ dreißig Minuten. Die ausführliche Fassung steht jeweils in
 **Das Muster der meisten:** Sie machen nichts kaputt, sie unterlassen
 etwas stillschweigend. Keiner wäre von selbst aufgefallen.
 
-- [ ] **Den Firmenindex nachfüllen.** Behoben ist der Fehler
-  (siehe unten, 2026-12-03), aber der Index auf dem Server trägt
-  noch den Schaden: 595.480 Mails ohne Sortierdatum. Entweder mit
-  der nächsten Fassung – sie füllt beim ersten Start selbst nach –
-  oder vorher von Hand. **In beiden Fällen außerhalb der
-  Arbeitszeit:** Es ist dasselbe `UPDATE`, das am 01.12. den Dienst
-  minutenlang sperrte.
-
 - [ ] **Einer Mail aus dem Dienst-Abruf fehlt der Anhangstext im
   Index.** Die Mail liegt vollständig im Archiv, der PDF-Anhang lässt
   sich öffnen – aber kein Wort daraus ist auffindbar. Gemessen:
@@ -240,6 +232,19 @@ Test.**
   **Behoben über einen Vermerk, der in derselben Transaktion
   entsteht:** Bricht es ab, ist auch die Spalte wieder weg und alles
   läuft erneut. *Der Vermerk, nicht die Spalte, ist das Zeugnis.*
+
+  **Nachgefüllt am selben Abend**, mit angehaltenem Dienst:
+  `(595702, 591645) 194 Sekunden`. Das ist die ehrliche Zahl für
+  dieselbe Arbeit, die am 01.12. wie ein Hänger aussah – sie ersetzt
+  die 0,7 Sekunden aus dem Spielzeugdatensatz. *Die Lehre war nie
+  »keine Zahlen nennen«, sondern »keine Zahlen aus Daten, die nicht
+  aussehen wie die Wirklichkeit«.*
+
+  **4.057 Mails blieben ohne Sortierdatum**, und das ist richtig: Sie
+  tragen keine `Date:`-Kopfzeile. Nebenbei belegen sie am Objekt,
+  warum der Vermerk nötig ist – eine Prüfung auf »ist die Spalte
+  leer?« fände bei jedem Start 4.057 offene Zeilen und würfe das
+  194-Sekunden-`UPDATE` wieder an.
 
   **Was daraus zu lernen war:** Eine Migration, die Minuten dauert,
   muss den Abbruch als Normalfall einplanen – nicht als Ausnahme.

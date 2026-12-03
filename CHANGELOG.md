@@ -47,6 +47,13 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
   einzige Zeile zu und ist sofort fertig, statt eine halbe Million
   Zeilen ein zweites Mal zu schreiben.
 
+  **Wer nachfüllen muss, sollte wissen, wie lange es dauert.** Am
+  Firmenarchiv gemessen – 7,26 GB, 595.702 Zeilen, Windows Server
+  2025, Dienst angehalten: **194 Sekunden.** 591.645 Mails bekamen
+  ein Sortierdatum; 4.057 blieben ohne, weil sie keine
+  `Date:`-Kopfzeile tragen. Für die gibt es nichts zu setzen – ein
+  erfundenes Datum wäre in einem Archiv eine Verfälschung.
+
 - **Eine gescheiterte Indexprüfung ließ die Datenbank offen.** Wirft
   das Einrichten – bei veraltetem Index, zu altem SQLite oder einer
   abgebrochenen Nachrüstung –, gab es kein Objekt mehr, an dem jemand

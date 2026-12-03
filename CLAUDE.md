@@ -130,12 +130,29 @@ aus dieser Ecke kamen die `WinError 32` beim Aufräumen der
 Testordner.** Jetzt schließt der Konstruktor sie, bevor er
 weiterwirft.
 
-### Offen
+### Der Firmenindex ist nachgefüllt – und liefert die Zahl, die fehlte
 
-- **Der Firmenindex trägt noch den Schaden:** 595.480 Mails ohne
-  Sortierdatum. Entweder die nächste Fassung füllt beim ersten Start
-  nach, oder von Hand – in beiden Fällen außerhalb der Arbeitszeit,
-  es ist dasselbe `UPDATE`, das am 01.12. den Dienst sperrte.
+Noch am selben Abend von Hand, mit angehaltenem Dienst:
+
+```
+(595702, 591645) 194 Sekunden
+```
+
+**194 Sekunden** – das ist die ehrliche Zahl für dieselbe Arbeit, die
+am 01.12. wie ein Hänger aussah. Sie ersetzt die 0,7 Sekunden aus dem
+Spielzeugdatensatz. *Die Lehre war nie »keine Zahlen nennen«, sondern
+»keine Zahlen aus Daten, die nicht aussehen wie die Wirklichkeit«.*
+
+**4.057 Mails blieben ohne Sortierdatum**, und das ist richtig so: Sie
+tragen keine `Date:`-Kopfzeile. Ein erfundenes Datum wäre in einem
+Archiv eine Verfälschung; dafür gibt es seit dem 27.11. einen eigenen
+Test.
+
+Nebenbei belegen sie eine Entwurfsentscheidung von heute Nachmittag
+am Objekt: Hätte die Prüfung auf »ist die Spalte leer?« statt auf
+»steht der Vermerk?« gesehen, fände sie bei **jedem** Start 4.057
+offene Zeilen und würfe das 194-Sekunden-`UPDATE` wieder an. Vorher
+war das eine Überlegung, jetzt ist es eine Messung.
 
 2593 Tests grün.
 

@@ -423,6 +423,12 @@ class Index:
         **jedem** Öffnen des Archivs neu anwerfen – aus einem einmal
         zu langen Start würde ein dauerhaft zu langer.
 
+        *Das ist keine Theorie.* Beim Nachfüllen des Firmenarchivs am
+        2026-12-03 bekamen 591.645 von 595.702 Mails ein
+        Sortierdatum; **4.057 blieben leer**, weil sie keine
+        ``Date:``-Kopfzeile tragen. Eine NULL-Prüfung fände also bei
+        jedem Start 4.057 offene Zeilen und liefe wieder los.
+
         **Wie lange es dauert, hängt am Rechner – und die Zahl, die
         hier stand, war irreführend.** Gemessen waren 0,7 Sekunden
         an einer selbstgebauten Tabelle mit acht Spalten und 140 MB
@@ -437,8 +443,15 @@ class Index:
         weiterzugeben ist schlimmer, als gar keine zu nennen: Sie
         verleitet dazu, im laufenden Betrieb zu aktualisieren.
 
-        **Deshalb steht hier keine Zahl mehr.** Wer aktualisiert,
-        tut es außerhalb der Arbeitszeit.
+        **Seit dem 2026-12-03 gibt es eine gemessene Zahl**, und sie
+        stammt vom Objekt selbst: Das Nachfüllen desselben Index –
+        7,26 GB, 595.702 Zeilen, Windows Server 2025, Dienst
+        angehalten – dauerte **194 Sekunden**. Also gut drei Minuten,
+        in denen nichts antwortet.
+
+        Das ist keine Erwartung für andere Rechner, sondern eine
+        Größenordnung für diesen: Wer aktualisiert, tut es außerhalb
+        der Arbeitszeit.
         """
         # Ein offener Vermerk aus dem Zweig für neue Tabellen würde das
         # ``BEGIN`` sonst mit »cannot start a transaction within a
