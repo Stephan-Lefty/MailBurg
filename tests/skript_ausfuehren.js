@@ -31,10 +31,15 @@ const skript = treffer[1];
 
 /* ------------------------------------------------ Das kleine DOM */
 
-function umgebung({hash, markiert, scrollY}) {
+function umgebung({hash, markiert, scrollY, vorschauOffset = 0}) {
   const horcher = {};
   const protokoll = {gespeichert: null, gelesen: 0, scrollTo: [], sichtbar: 0};
   const speicher = {};
+
+  /* Die rechte Spalte. Sie rollt fuer sich, und der Browser traegt
+     ihre Rollposition von der vorigen Mail auf die neue - deshalb
+     steht hier ein Anfangswert ungleich null. */
+  const vorschau = {scrollTop: vorschauOffset};
 
   const knopf = {
     hash: "",
@@ -51,8 +56,11 @@ function umgebung({hash, markiert, scrollY}) {
     addEventListener: (art, fn) => {
       (horcher[art] = horcher[art] || []).push(fn);
     },
-    querySelector: (wahl) =>
-      (wahl === "ol.treffer a.offen" && markiert) ? knopf : null,
+    querySelector: (wahl) => {
+      if (wahl === "ol.treffer a.offen") return markiert ? knopf : null;
+      if (wahl === ".vorschau") return vorschau;
+      return null;
+    },
   };
 
   const fenster = {
@@ -74,7 +82,7 @@ function umgebung({hash, markiert, scrollY}) {
   };
 
   return {horcher, protokoll, knopf, dokument, fenster, ablage,
-          ort: {hash}, speicher};
+          vorschau, ort: {hash}, speicher};
 }
 
 function laufen(welt) {
@@ -176,6 +184,29 @@ const faelle = {};
     geplatzt = true;
   }
   faelle.gesperrter_speicher_ueberlebt = !geplatzt;
+}
+
+/* 8. Eine neu geoeffnete Mail faengt oben an - auch wenn der Browser
+      die Rollposition der vorigen uebertragen hat. */
+{
+  const w = umgebung({hash: "#t-abc123", markiert: true, scrollY: 0,
+                      vorschauOffset: 620});
+  w.skript = skript;
+  laufen(w);
+  w.ablage.setItem("mailburg.stelle", "1840");
+  feuern(w, "DOMContentLoaded", null);
+  faelle.vorschau_faengt_oben_an = w.vorschau.scrollTop;
+}
+
+/* 9. Und zwar auch ohne gemerkte Stelle - etwa nach einer neuen
+      Suche. Das Zuruecksetzen darf nicht an den returns haengen. */
+{
+  const w = umgebung({hash: "", markiert: false, scrollY: 0,
+                      vorschauOffset: 620});
+  w.skript = skript;
+  laufen(w);
+  feuern(w, "DOMContentLoaded", null);
+  faelle.auch_ohne_gemerkte_stelle = w.vorschau.scrollTop;
 }
 
 console.log(JSON.stringify(faelle));

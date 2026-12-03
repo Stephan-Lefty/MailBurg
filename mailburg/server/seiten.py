@@ -417,6 +417,25 @@ _KOPF = """<!doctype html>
     }} catch (x) {{}}
   }}, true);
   document.addEventListener("DOMContentLoaded", function () {{
+    /* **Eine neu geöffnete Mail fängt oben an.**
+
+       Stephan am 2026-12-03, nachdem die Liste ihre Stelle hielt:
+       *»Man muss bei jeder Mail mit der Maus auf der rechten Seite
+       nach oben gehen!«* Oben fehlten Betreff und Absender – die
+       Anzeige begann mitten in den Kopfzeilen.
+
+       Der Browser überträgt die Rollposition der rechten Spalte von
+       der vorigen Mail auf die neue: Die Seite sieht für ihn gleich
+       aus, nur mit anderem Inhalt darin. Vorher fiel das nicht auf,
+       weil ohnehin alles von vorn begann.
+
+       **Das steht vor allem anderen in diesem Handler** – es gilt
+       immer, auch wenn keine Stelle gemerkt wurde und auch nach
+       einer neuen Suche. Wer eine Mail öffnet, will sie von oben
+       lesen; es gibt keinen Fall, in dem das falsch wäre. */
+    var mail = document.querySelector(".vorschau");
+    if (mail) mail.scrollTop = 0;
+
     /* Erst holen, dann sofort löschen: Die Stelle gilt für diesen
        einen Sprung. Bliebe sie stehen, versetzte sie später eine
        Seite, zu der sie nicht gehört. */

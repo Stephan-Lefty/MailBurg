@@ -103,6 +103,27 @@ class SkriptVerhaltenTest(unittest.TestCase):
         die ihn immer nach oben zieht."""
         self.assertEqual(self.fall["und_zwar_knapp"], "nearest")
 
+    def test_eine_neu_geoeffnete_mail_faengt_oben_an(self):
+        """**Der Befund, der erst durch die Korrektur sichtbar
+        wurde.** Stephan am 2026-12-03: *»Man muss bei jeder Mail
+        mit der Maus auf der rechten Seite nach oben gehen!«* Oben
+        fehlten Betreff und Absender; die Anzeige begann mitten in
+        den Kopfzeilen.
+
+        Der Browser überträgt die Rollposition der rechten Spalte
+        von der vorigen Mail auf die neue – die Seite sieht für ihn
+        gleich aus, nur mit anderem Inhalt. Vorher fiel das nicht
+        auf, weil ohnehin alles von vorn begann.
+        """
+        self.assertEqual(self.fall["vorschau_faengt_oben_an"], 0)
+
+    def test_und_zwar_auch_ohne_gemerkte_stelle(self):
+        """**Das Zurücksetzen darf nicht an den ``return``s
+        hängen.** Nach einer neuen Suche gibt es keine gemerkte
+        Stelle – die Mail soll trotzdem oben anfangen. Deshalb steht
+        es vor allem anderen im Handler."""
+        self.assertEqual(self.fall["auch_ohne_gemerkte_stelle"], 0)
+
     def test_ein_gesperrter_speicher_zerbricht_die_seite_nicht(self):
         """**In privaten Fenstern wirft schon das Lesen.** Eine
         Stelle in einer Liste ist es nicht wert, dass daran eine
