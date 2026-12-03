@@ -368,12 +368,13 @@ _KOPF = """<!doctype html>
     var a = e.target.closest ? e.target.closest("a") : null;
     if (a && a.host === location.host && !a.hasAttribute("download")) an();
   }}, true);
-  /* Zurück im Verlauf zeigt der Browser die Seite aus dem Zwischen-
-     speicher – dann stünde der Hinweis dort ohne Grund. */
-  window.addEventListener("pageshow", function () {{
+  function aus() {{
     if (zeiger) clearTimeout(zeiger);
     document.documentElement.classList.remove("sucht");
-  }});
+  }}
+  /* Zurück im Verlauf zeigt der Browser die Seite aus dem Zwischen-
+     speicher – dann stünde der Hinweis dort ohne Grund. */
+  window.addEventListener("pageshow", aus);
 
   /* **Die Stelle in der Trefferliste überlebt den Klick – genau.**
 
@@ -416,6 +417,95 @@ _KOPF = """<!doctype html>
       sessionStorage.setItem(STELLE, String(window.scrollY || 0));
     }} catch (x) {{}}
   }}, true);
+
+  /* **Nur die rechte Spalte tauschen, statt die Seite neu zu laden.**
+
+     Stephan am 2026-12-03, mit MailStore als Maßstab – die Software,
+     die seine Kollegen kennen:
+
+         Da ist es so, dass die linke Seite an der Position stehen
+         bleibt egal ob ich eine Mail von weiter oben oder unten
+         nehme. Und das "Fenster" auf der rechten Seite ist fix.
+         Deshalb bewegt sich da dann optisch nur im rechten Fenster
+         etwas.
+
+     Davor hieß jeder Klick: ganze Seite verwerfen, ganze Seite neu
+     zeichnen – Werkzeugleiste, Suchfeld, fünfzig Trefferzeilen,
+     Vorschau. *»Das sieht dann jedes mal aus wie ein Sekundenbruchteil
+     aus- und wieder angeschaltet und das ist nicht augenfreundlich
+     und sieht nicht professionell aus.«*
+
+     **Alle drei Befunde dieses Tages hatten dieselbe Wurzel:** Die
+     springende Liste, die unsichtbare Vorschau und die Mail, die in
+     der Mitte begann – jedes Mal, weil die Seite neu entstand. Die
+     ersten drei ließen sich einzeln flicken, das Flackern nicht:
+     Kein Kniff macht einen Seitenneuaufbau unsichtbar.
+
+     **Die Links bleiben echte Links.** Ohne JavaScript, mit
+     gedrückter Strg- oder Umschalttaste, mit der mittleren Maustaste
+     oder wenn irgendetwas schiefgeht, führt jeder von ihnen zur
+     vollen Seite wie bisher. Dieses Stück fängt nur den einfachen
+     Linksklick ab und holt, was sich wirklich ändert.
+
+     **Scheitert der Austausch, wird genavigiert** – lieber die
+     Seite neu als ein Klick, der nichts tut. Das deckt auch den
+     Fall ab, dass die Anmeldung abgelaufen ist: Dann kommt die
+     Anmeldeseite zurück, in der es keine ``.vorschau`` gibt, und
+     der Browser geht den gewöhnlichen Weg dorthin. */
+  function kennung(url) {{
+    var teil = url.split("zeigen=")[1];
+    return teil ? teil.split("&")[0].split("#")[0] : "";
+  }}
+  function markieren(url) {{
+    var alt = document.querySelector("ol.treffer a.offen");
+    if (alt) alt.classList.remove("offen");
+    var welche = kennung(url);
+    if (!welche) return;
+    var neu = document.querySelector(
+      'ol.treffer a[href*="zeigen=' + welche + '"]');
+    if (neu) neu.classList.add("offen");
+  }}
+  function nur_rechts(url, merken) {{
+    return fetch(url, {{credentials: "same-origin"}})
+      .then(function (antwort) {{
+        if (!antwort.ok) throw new Error(String(antwort.status));
+        return antwort.text();
+      }})
+      .then(function (text) {{
+        var frisch = new DOMParser()
+          .parseFromString(text, "text/html").querySelector(".vorschau");
+        var bisher = document.querySelector(".vorschau");
+        if (!frisch || !bisher) throw new Error("keine Vorschau");
+        bisher.replaceWith(frisch);
+        markieren(url);
+        if (merken) history.pushState(null, "", url);
+        aus();
+      }})
+      .catch(function () {{ location.href = url; }});
+  }}
+  function tauschbar(e, a) {{
+    /* **Ein schlichter Linksklick, sonst nichts.** Strg und die
+       mittlere Taste öffnen einen neuen Tab, Umschalt ein neues
+       Fenster – wer das tut, will die ganze Seite und nicht eine
+       halbe. Und was ein anderer Horcher schon behandelt hat,
+       fasst dieser nicht mehr an. */
+    return trefferlink(a) && !e.defaultPrevented && e.button === 0
+      && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey;
+  }}
+  if (window.fetch && window.DOMParser && window.history
+      && history.pushState && Element.prototype.replaceWith) {{
+    document.addEventListener("click", function (e) {{
+      var a = e.target.closest ? e.target.closest("a") : null;
+      if (!tauschbar(e, a)) return;
+      e.preventDefault();
+      nur_rechts(a.href, true);
+    }});
+    /* Der Zurück-Knopf tauscht ebenso zurück – nur ohne neuen
+       Eintrag im Verlauf, den gibt es ja schon. */
+    window.addEventListener("popstate", function () {{
+      if (document.querySelector(".vorschau")) nur_rechts(location.href, false);
+    }});
+  }}
   document.addEventListener("DOMContentLoaded", function () {{
     /* **Eine neu geöffnete Mail fängt oben an.**
 

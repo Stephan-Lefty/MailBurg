@@ -49,6 +49,25 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
   Qt-Element, das seine Stelle behält — es wird ja keine Seite neu
   geladen.
 
+- **Beim Wechsel der Mail wird nur noch die rechte Spalte getauscht.**
+  Vorher lud jeder Klick die ganze Seite neu — Werkzeugleiste,
+  Suchfeld, fünfzig Trefferzeilen, Vorschau. Stephan: *»Das sieht
+  dann jedes mal aus wie ein Sekundenbruchteil aus- und wieder
+  angeschaltet und das ist nicht augenfreundlich und sieht nicht
+  professionell aus.«*
+
+  Maßstab ist MailStore, das die Mitarbeiter kennen: *»Die linke
+  Seite bleibt an der Position stehen … und das Fenster auf der
+  rechten Seite ist fix. Deshalb bewegt sich da dann optisch nur im
+  rechten Fenster etwas.«* Genau so verhält sich die Weboberfläche
+  jetzt auch.
+
+  **Die Links bleiben echte Links.** Ohne JavaScript, mit Strg oder
+  Umschalt, mit der mittleren Maustaste oder wenn etwas schiefgeht,
+  führt jeder von ihnen zur vollen Seite wie bisher — auch dann,
+  wenn die Anmeldung abgelaufen ist. Abgefangen wird nur der
+  schlichte Linksklick.
+
 - **Die Vorschau läuft jetzt mit.** Sie beginnt am Seitenanfang und
   ist nur bildschirmhoch; wer weit unten in der Liste eine Mail
   anklickte, sah rechts nichts mehr — die Mail stand weit darüber.
