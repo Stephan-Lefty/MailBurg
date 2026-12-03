@@ -237,6 +237,20 @@ Test.**
   Jede Zeile trägt eine Sprungmarke, auf die ihr eigener Link zeigt.
   Ohne JavaScript.
 
+- [x] **»Als Datei speichern (.eml)« hatte denselben Mangel**, an
+  beiden Stellen, an denen der Knopf steht. **Nicht** dagegen »Im
+  Mailprogramm öffnen«: Der liefert absichtlich `inline` aus, damit
+  das Betriebssystem die Mail an Outlook oder Thunderbird übergibt –
+  ein `download` hätte dort genau den Zweck zerstört. *Eine pauschale
+  Korrektur hätte eine Funktion kaputtgemacht, um eine andere zu
+  reparieren.*
+
+- [x] **Nur die Weboberfläche ist betroffen.** Stephan: *»Das ist
+  aber nur bei der Browser-Lösung so.«* Im Fenster ist die
+  Trefferliste ein Qt-Element, das seine Stelle behält. Das ist
+  zugleich der Maßstab: Wer beide Fassungen benutzt, erwartet im
+  Browser, was er im Fenster kennt.
+
 - [x] **Die Rückfrage hat die Korrektur gerettet.** Stephans erste
   Beschreibung war mehrdeutig; ich habe gesagt, wie ich sie verstehe,
   statt loszubauen. Die Antwort nannte einen anderen Ablauf als den

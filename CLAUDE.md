@@ -42,6 +42,50 @@ Dazu bekam jede Trefferzeile eine Sprungmarke `#t-…`, auf die ihr
 eigener Link zeigt – damit hält auch der Klick auf einen Treffer die
 Stelle. Beides ohne JavaScript.
 
+**Und dann zeigte Stephans drittes Bildschirmfoto eine Stelle, die
+ich übersehen hatte:** den Knopf »Als Datei speichern (.eml)«. Derselbe
+Mangel, und er steht an zwei Orten – unter der Mail und oben in der
+Werkzeugleiste. *Genau das Muster, das in diesem Projekt schon
+mehrfach auseinandergelaufen ist: das Wappen, der doppelt geöffnete
+Anhang, die AppStream-Datei, PySide6 in den Abhängigkeiten.*
+
+**Aber nicht pauschal.** Die drei Knöpfe sehen verwandt aus und sind
+es nicht:
+
+| Knopf | `lesen.py` sendet | `download`? |
+|---|---|---|
+| Als Datei speichern (.eml) | `attachment` | ja |
+| Im Mailprogramm öffnen | `inline` | **nein** |
+| Ganze Seite | HTML | nein |
+
+»Im Mailprogramm öffnen« liefert absichtlich `inline` aus, damit der
+Browser die Nachricht dem Betriebssystem überlässt – und das ist das
+eingerichtete Mailprogramm. Ein `download` dort hätte dem Knopf genau
+seinen Zweck genommen. **Eine pauschale Korrektur hätte eine
+Funktion zerstört, um eine andere zu reparieren**; deshalb steht die
+Unterscheidung jetzt in einem Test und nicht nur in einem Kommentar.
+
+Die Werkzeugleiste nimmt dafür ein freiwilliges fünftes Feld. Alte
+Vier-Tupel bleiben gültig – auch das geprüft, denn die Leiste wird
+von fünf Seiten aufgerufen.
+
+### Nur die Weboberfläche, und das ist kein Zufall
+
+Stephan: *»Das ist aber nur bei der Browser-Lösung so, in meiner
+MailBurg-Installation hier auf dem Rechner ist das nicht so!«*
+
+Richtig, und der Grund benennt den Unterschied der beiden Fassungen:
+Im Fenster ist die Trefferliste ein Qt-Element, das seine Stelle
+behält. Im Browser ist jeder Klick eine neue Seite, und eine neue
+Seite beginnt oben.
+
+**Das ist zugleich der Maßstab.** Wer beide Fassungen benutzt,
+erwartet im Browser, was er im Fenster kennt. Die Sprungmarke kommt
+nah heran, ist aber nicht dasselbe: Der angeklickte Treffer rückt an
+den oberen Rand, statt stehen zu bleiben. Exakt stehenbleiben ginge
+nur mit JavaScript – das wäre das zweite Skript der Oberfläche und
+gehört nicht ohne Stephans Entscheidung hinein.
+
 **Geprüft am gerenderten HTML**, nicht nur an Tests: 27 Zeilen, alle
 mit passendem Sprungziel, keine doppelte Marke. Dabei fiel auf, dass
 die erste Messung »0 Anhang-Links« ergab – die gewählte Mail hatte

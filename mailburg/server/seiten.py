@@ -492,9 +492,20 @@ def werkzeugleiste(hier: str, ausdruck: str = "", zusatz=()) -> str:
     ]
 
     stuecke = []
-    for ziel, symbol, wort, warum in eintraege:
+    for eintrag in eintraege:
+        ziel, symbol, wort, warum = eintrag[:4]
+        # **Ein fünftes Feld, und es ist freiwillig.** Nur Einträge,
+        # hinter denen wirklich eine Datei steht, setzen es. Ohne
+        # ``download`` hält der Browser so einen Link für eine
+        # Navigation: Er verlässt die Seite, holt die Datei und
+        # kehrt um – siehe ``_anhangsliste``. **Nicht pauschal
+        # setzen:** »Im Mailprogramm öffnen« liefert absichtlich
+        # ``inline`` aus, damit das Betriebssystem die Nachricht an
+        # Outlook oder Thunderbird gibt. Ein ``download`` dort nähme
+        # dem Knopf genau seinen Zweck.
+        laden = " download" if len(eintrag) > 4 and eintrag[4] else ""
         stuecke.append(
-            f'<a href="{ziel}" title="{html.escape(warum)}">'
+            f'<a href="{ziel}" title="{html.escape(warum)}"{laden}>'
             f"{_symbol(symbol)}<span>{html.escape(wort)}</span></a>"
         )
     return f'<nav class="werkzeuge">{"".join(stuecke)}</nav>'
@@ -1181,7 +1192,7 @@ def _vorschauspalte(teile) -> str:
 <p class="wege">
    <a href="/nachricht/{kennung}">Ganze Seite</a>
    <a href="/nachricht/{kennung}/oeffnen">Im Mailprogramm öffnen</a>
-   <a href="/nachricht/{kennung}/datei">Als Datei speichern (.eml)</a>
+   <a href="/nachricht/{kennung}/datei" download>Als Datei speichern (.eml)</a>
 </p>
 <hr>
 <pre class="text">{html.escape(teile.text)}</pre>
@@ -1339,7 +1350,7 @@ def nachricht(benutzer, kopf: dict[str, Any], text: str, kennung: str,
         (f"/nachricht/{kennung}/oeffnen", "brief", "Im Mailprogramm",
          "Die Nachricht an Outlook oder Thunderbird übergeben"),
         (f"/nachricht/{kennung}/datei", "ablegen", "Als Datei",
-         "Als .eml speichern – unverändert, Byte für Byte"),
+         "Als .eml speichern – unverändert, Byte für Byte", True),
     )
     return _rahmen(f"{kopf.get('Betreff', 'Nachricht')} – MailBurg", f"""
 {werkzeugleiste(f"/nachricht/{kennung}", zusatz=wege_oben)}
@@ -1350,7 +1361,8 @@ def nachricht(benutzer, kopf: dict[str, Any], text: str, kennung: str,
 {anhangsliste}
 <p class="wege">
    <a href="/nachricht/{html.escape(kennung)}/oeffnen">Im Mailprogramm öffnen</a>
-   <a href="/nachricht/{html.escape(kennung)}/datei">Als Datei speichern (.eml)</a>
+   <a href="/nachricht/{html.escape(kennung)}/datei" download>Als Datei
+      speichern (.eml)</a>
 </p>
 <hr>
 <pre class="text">{html.escape(text)}</pre>

@@ -35,6 +35,18 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
   **außer bei einem mit `download`**. Für Anhänge blitzte der Hinweis
   also auf, obwohl nichts gesucht wurde — auch das ist jetzt weg.
 
+  Dasselbe galt für **»Als Datei speichern (.eml)«**, an beiden
+  Stellen, an denen der Knopf steht. **Nicht** dagegen für »Im
+  Mailprogramm öffnen«: Der liefert absichtlich `inline` aus, damit
+  das Betriebssystem die Nachricht an Outlook oder Thunderbird
+  übergibt. Ein `download` hätte dort genau den Zweck des Knopfes
+  zerstört und die Mail stattdessen in den Download-Ordner gelegt.
+
+  **Nur die Weboberfläche ist betroffen.** Die Fassung mit eigenem
+  Fenster kennt das Problem nicht: Dort ist die Trefferliste ein
+  Qt-Element, das seine Stelle behält — es wird ja keine Seite neu
+  geladen.
+
 - **Und auch der Klick auf einen Treffer hält die Stelle.** Er lädt
   die Seite neu, und eine neue Seite beginnt oben. Jede Zeile trägt
   jetzt eine Sprungmarke, auf die ihr eigener Link zeigt; der Browser

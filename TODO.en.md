@@ -197,6 +197,18 @@ something quietly. Not one would have surfaced on its own.
 - [x] **And clicking a hit now keeps your place too.** Every row
   carries an anchor that its own link points at. No JavaScript.
 
+- [x] **»Save as file (.eml)« had the same flaw**, in both places
+  the button appears. **Not** »Open in mail program«: that one
+  deliberately serves `inline` so the operating system hands the
+  message to Outlook or Thunderbird – a `download` there would have
+  destroyed its very purpose. *A blanket fix would have broken one
+  function to repair another.*
+
+- [x] **Only the web interface is affected.** In the desktop version
+  the hit list is a Qt widget that keeps its place. That is also the
+  yardstick: anyone using both expects the browser to behave like
+  the window.
+
 - [x] **Asking back saved the fix.** Stephan's first description was
   ambiguous; instead of building, I stated how I had understood it.
   The answer described a different sequence – had I guessed, I would

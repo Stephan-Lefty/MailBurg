@@ -104,6 +104,81 @@ class AnhangOhneUmwegTest(unittest.TestCase):
         self.assertIn('!a.hasAttribute("download")', rahmen)
 
 
+class NurEchteDownloadsTest(unittest.TestCase):
+    """**Das Attribut gehört nicht an jeden Link, der eine Datei holt.**
+
+    Die drei Knöpfe unter einer Mail sehen verwandt aus und sind es
+    nicht – entscheidend ist, was ``lesen.py`` dazu sendet:
+
+    ======================== ============ ==============
+    Knopf                    Server       ``download``?
+    ======================== ============ ==============
+    Als Datei speichern      attachment   ja
+    Im Mailprogramm öffnen   inline       **nein**
+    Ganze Seite              HTML         nein
+    ======================== ============ ==============
+
+    »Im Mailprogramm öffnen« liefert absichtlich ``inline`` aus,
+    damit der Browser die Nachricht dem Betriebssystem überlässt –
+    und das ist das eingerichtete Mailprogramm. Ein ``download``
+    dort nähme dem Knopf genau seinen Zweck und legte die Datei
+    stattdessen in den Download-Ordner.
+
+    *Eine pauschale Korrektur hätte das kaputtgemacht.* Deshalb
+    steht hier ein Test und nicht nur ein Kommentar.
+    """
+
+    def setUp(self):
+        self.vorschau = seiten._vorschauspalte(
+            seiten.Nachrichtenteile(
+                kennung="abc123",
+                kopf={"Betreff": "Probe", "Von": "post@example.org"},
+                text="Text", anhaenge=(), verlauf=()))
+
+    def test_als_datei_speichern_ist_ein_download(self):
+        self.assertRegex(
+            self.vorschau, r'/nachricht/abc123/datei"\s+download[ >]')
+
+    def test_im_mailprogramm_oeffnen_ist_keiner(self):
+        """**Sonst landet die Mail im Download-Ordner**, statt sich in
+        Outlook oder Thunderbird zu öffnen."""
+        self.assertNotRegex(
+            self.vorschau, r'/nachricht/abc123/oeffnen"\s+download',
+            "»Im Mailprogramm öffnen« würde damit nur noch speichern")
+
+    def test_ganze_seite_auch_nicht(self):
+        """Dahinter steht eine Seite, keine Datei – hier ist die
+        Navigation genau das, was gewollt ist."""
+        self.assertNotRegex(
+            self.vorschau, r'/nachricht/abc123"\s+download')
+
+    def test_auch_in_der_werkzeugleiste(self):
+        """**Derselbe Link steht zweimal** – oben in der Leiste und
+        unten unter der Mail. Genau dieses Muster ist in diesem
+        Projekt schon mehrfach auseinandergelaufen: das Wappen, der
+        doppelt geöffnete Anhang, die AppStream-Datei, PySide6 in
+        den Abhängigkeiten."""
+        leiste = seiten.werkzeugleiste(
+            "/nachricht/abc123",
+            zusatz=(
+                ("/nachricht/abc123/oeffnen", "brief", "Im Mailprogramm",
+                 "An Outlook übergeben"),
+                ("/nachricht/abc123/datei", "ablegen", "Als Datei",
+                 "Als .eml speichern", True),
+            ))
+
+        self.assertRegex(leiste, r'/nachricht/abc123/datei"[^>]*\sdownload[ >]')
+        self.assertNotRegex(leiste, r'/nachricht/abc123/oeffnen"[^>]*\sdownload')
+
+    def test_ein_eintrag_ohne_fuenftes_feld_bleibt_gueltig(self):
+        """Die Leiste wird von fünf Seiten aufgerufen; das neue Feld
+        darf keinen der bestehenden Aufrufe brechen."""
+        leiste = seiten.werkzeugleiste("/")
+
+        self.assertIn("Erweiterte Suche", leiste)
+        self.assertNotIn("download", leiste)
+
+
 class TrefferBleibtImBlickTest(unittest.TestCase):
     """Nach dem Klick steht der Treffer da, wo man ihn angeklickt hat."""
 
