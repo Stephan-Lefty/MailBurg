@@ -118,6 +118,60 @@ def lautlos() -> dict[str, int]:
     return {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
 
 
+#: Welche Suchpfade für Bibliotheken eine gepackte Fassung umbiegt –
+#: und wie der jeweilige Originalwert heißt.
+#:
+#: Die Namen stehen in der PyInstaller-Dokumentation unter »Run-time
+#: Information«; nachgesehen am 2026-12-02, nicht erinnert.
+UMGEBOGEN = (
+    ("LD_LIBRARY_PATH", "LD_LIBRARY_PATH_ORIG"),      # Linux und BSD
+    ("DYLD_LIBRARY_PATH", "DYLD_LIBRARY_PATH_ORIG"),  # macOS
+    ("LIBPATH", "LIBPATH_ORIG"),                      # AIX
+)
+
+
+def fremde_umgebung() -> dict[str, str]:
+    """Die Umgebung für ein Programm, das **nicht** zu MailBurg gehört.
+
+    **Eine gepackte Fassung vergiftet sonst jedes fremde Programm,
+    das sie startet.** PyInstaller setzt beim Start
+    ``LD_LIBRARY_PATH`` auf die mitgelieferten Bibliotheken, damit
+    der eigene Code sie findet – und ein Kindprozess erbt das. Der
+    PDF-Betrachter des Anwenders lädt dann MailBurgs Qt und sein
+    libstdc++ statt der eigenen und startet gar nicht erst.
+
+    PyInstaller sichert den Wert von vorher in ``…_ORIG`` und
+    empfiehlt in seiner Dokumentation ausdrücklich, ihn vor jedem
+    Start wiederherzustellen: *»you often do not want that this
+    system program loads your bundled libraries«*.
+
+    **Gemeldet von joka63 am 2026-12-02**, der das AppImage unter
+    NixOS mit ``appimage-run`` laufen ließ: *»Außerdem kann die
+    AppImage-Version keinen PDF-Viewer für PDF-Anhänge öffnen.«*
+    Unter NixOS fällt es zuerst auf, weil dort nichts im
+    Systempfad liegt, was zufällig passen könnte – aber **der
+    Fehler steckt in jeder gepackten Fassung**, also auch im
+    AppImage auf Debian und in der Windows-``.exe`` überall dort,
+    wo sie ein fremdes Programm startet.
+
+    War der Pfad vorher nicht gesetzt, gibt es kein ``…_ORIG`` –
+    dann muss der Eintrag **ganz weg** und nicht etwa auf leer
+    gesetzt werden: Ein leerer ``LD_LIBRARY_PATH`` bedeutet für den
+    Lader »suche im aktuellen Verzeichnis« und ist schlimmer als
+    keiner.
+
+    Ohne gepackte Fassung ändert diese Funktion nichts; dann gibt
+    sie die Umgebung zurück, wie sie ist.
+    """
+    umgebung = dict(os.environ)
+    for name, original in UMGEBOGEN:
+        if original in umgebung:
+            umgebung[name] = umgebung[original]
+        else:
+            umgebung.pop(name, None)
+    return umgebung
+
+
 def konsolenkodierung() -> dict[str, str]:
     """Zusatzangaben für ``subprocess``, damit Umlaute Umlaute bleiben.
 

@@ -214,10 +214,23 @@ def _dem_system_uebergeben(datei: Path) -> None:
 
     befehl = "open" if sys.platform == "darwin" else "xdg-open"
     try:
+        from mailburg.core import werkzeuge
+
         subprocess.Popen(
             [befehl, str(datei)],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            # **Mit der Umgebung des Systems, nicht mit unserer.** Eine
+            # gepackte Fassung biegt ``LD_LIBRARY_PATH`` auf die
+            # mitgelieferten Bibliotheken um; erbt der PDF-Betrachter
+            # das, lädt er MailBurgs Qt und libstdc++ statt der
+            # eigenen und startet gar nicht erst.
+            #
+            # Gemeldet von joka63 am 2026-12-02 aus dem AppImage unter
+            # NixOS: »Außerdem kann die AppImage-Version keinen
+            # PDF-Viewer für PDF-Anhänge öffnen.« Die Begründung steht
+            # bei ``werkzeuge.fremde_umgebung``.
+            env=werkzeuge.fremde_umgebung(),
         )
     except OSError as exc:
         raise RueckgabeFehler(

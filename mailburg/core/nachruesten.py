@@ -446,8 +446,18 @@ def im_terminal(fehlende, fertigmarke, position=None) -> subprocess.Popen | None
         + f"; echo $? > {_geschuetzt(str(fertigmarke))}"
     )
     try:
+        from mailburg.core import werkzeuge
+
         return subprocess.Popen(
-            [programm, *lage, schalter, "bash", "-c", innen]
+            [programm, *lage, schalter, "bash", "-c", innen],
+            # **Mit der Umgebung des Systems.** Dasselbe wie beim
+            # Öffnen eines Anhangs: Eine gepackte Fassung biegt
+            # ``LD_LIBRARY_PATH`` auf ihre eigenen Bibliotheken um,
+            # und ein Terminal, das die erbt, geht nicht auf. Hier
+            # wiegt es doppelt – ``apt-get`` liefe mit denselben
+            # Pfaden und installierte Pakete in einer Umgebung, die
+            # nicht die des Systems ist.
+            env=werkzeuge.fremde_umgebung(),
         )
     except OSError:
         return None
