@@ -11,6 +11,36 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Behoben
 
+- **Die Trefferliste sprang an den Anfang, sobald man einen Anhang
+  öffnete.** Stephan am 03.12.2026: *»wenn ich dann auf die rechte
+  Seite klicke, weil dort eine pdf drin ist, die öffnen möchte, dann
+  scrollt die linke Leiste wieder ganz nach oben«* — bei 595.000
+  Mails und fünfzig Treffern je Seite sucht man seine Stelle danach
+  von Hand wieder.
+
+  **Dem Anhang-Link fehlte `download`.** Der Browser hielt ihn
+  deshalb für eine Navigation: Er verließ die Seite, fragte den
+  Anhang ab, bekam vom Server `Content-Disposition: attachment` — und
+  lud doch nur herunter. Die Reise war umsonst, aber die Seite war
+  durch sie hindurch.
+
+  **An der Funktion ändert sich nichts**, denn ein Anhang kommt
+  ohnehin immer als Download; der Dienst setzt `attachment` und
+  `application/octet-stream`, damit kein fremdes HTML in seinem
+  Kontext läuft. Das Attribut sagt dem Browser nur vorher, was er
+  nachher sowieso erfährt.
+
+  *Dass es so gemeint war, stand schon im Skript der Oberfläche:* Es
+  zeigt »MailBurg sucht …« bei jedem Klick auf einen eigenen Link,
+  **außer bei einem mit `download`**. Für Anhänge blitzte der Hinweis
+  also auf, obwohl nichts gesucht wurde — auch das ist jetzt weg.
+
+- **Und auch der Klick auf einen Treffer hält die Stelle.** Er lädt
+  die Seite neu, und eine neue Seite beginnt oben. Jede Zeile trägt
+  jetzt eine Sprungmarke, auf die ihr eigener Link zeigt; der Browser
+  rückt damit genau den angeklickten Treffer ins Bild. Ohne
+  JavaScript — die Weboberfläche kommt weiter ohne aus.
+
 - **Die Trefferliste war nicht mehr chronologisch sortiert** – ein
   Regressionsfehler der Fassung 1.9.0.
 

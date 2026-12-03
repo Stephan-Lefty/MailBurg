@@ -172,6 +172,37 @@ something quietly. Not one would have surfaced on its own.
   gh workflow run Tests --ref main -f breit=true
   ```
 
+### The hit list jumped to the top when opening an attachment (2026-12-03)
+
+- [x] **The attachment link was missing `download`.** Stephan: opening
+  a PDF from the preview sent the list on the left back to the very
+  top – with 595,000 messages and fifty hits per page, you then hunt
+  for your place by hand.
+
+  The browser treated the link as a navigation: it left the page,
+  requested the attachment, received `Content-Disposition:
+  attachment` and merely downloaded after all. **The trip was
+  pointless, but the page had been through it.**
+
+  *That this was the intent was written in our own script:* it shows
+  »MailBurg sucht …« on every click on an internal link, **except one
+  with `download`**. The exception was planned; the attachments
+  simply never got the attribute – which is also why the hint
+  flashed there for no reason.
+
+  **Nothing about the behaviour changes:** an attachment always comes
+  as a download anyway, the service sets `attachment` and
+  `application/octet-stream`.
+
+- [x] **And clicking a hit now keeps your place too.** Every row
+  carries an anchor that its own link points at. No JavaScript.
+
+- [x] **Asking back saved the fix.** Stephan's first description was
+  ambiguous; instead of building, I stated how I had understood it.
+  The answer described a different sequence – had I guessed, I would
+  have touched only the hit rows and missed the attachment link, the
+  very place he meant.
+
 ### The hit list was no longer sorted (2026-12-03)
 
 - [x] **A regression from 1.9.0, unnoticed in production for two

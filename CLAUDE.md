@@ -3,7 +3,58 @@
 Landkarte des Repositorys. Ergänzt [README.md](README.md) und
 [TODO.md](TODO.md), wiederholt sie nicht.
 
-## Hier war Schluss (Stand 2026-12-03, Donnerstag) – eine Migration, die beim Abbruch aufgibt
+## Hier war Schluss (Stand 2026-12-03, Donnerstag) – zwei Befunde aus dem Betrieb
+
+### Nachmittags: die Trefferliste sprang beim Öffnen eines Anhangs nach oben
+
+Stephans erste Fassung des Befundes war mehrdeutig – *»wenn man auf
+der rechten Seite reinklickt«* –, und ich habe gesagt, dass ich sie so
+verstehe: einen Treffer anklicken. **Das war falsch**, und nachgefragt
+kam der eigentliche Ablauf:
+
+> wenn ich etwas runter scrolle und dann auf eine Mail links klicke,
+> dann sieht man das rechts und wenn ich dann auf die rechte Seite
+> klicke, weil dort eine pdf drin ist, die öffnen möchte, dann scrollt
+> die linke Leiste wieder ganz nach oben
+
+*Die Rückfrage hat fünf Minuten gekostet und eine falsche Korrektur
+verhindert.* Beim Raten hätte ich nur die Trefferzeilen angefasst und
+den Anhang-Link übersehen – also genau die Stelle, die Stephan meinte.
+
+**Die Ursache:** Dem Anhang-Link fehlte `download`. Der Browser hielt
+ihn für eine Navigation, verließ die Seite, bekam
+`Content-Disposition: attachment` und lud doch nur herunter. Die Reise
+war umsonst, aber die Seite war durch sie hindurch.
+
+**Der Beleg, dass es so gemeint war, stand im eigenen Code:** Das
+Skript des Rahmens schaltet den Hinweis »MailBurg sucht …« bei jedem
+Klick auf einen eigenen Link ein – `!a.hasAttribute("download")`. Die
+Ausnahme war vorgesehen, die Anhänge haben das Attribut nur nie
+bekommen. Nebenbei blitzte der Suchhinweis deshalb bei jedem Anhang
+auf.
+
+**An der Funktion ändert das nichts.** `lesen.py` liefert jeden Anhang
+als `application/octet-stream` mit `attachment` aus, damit kein fremdes
+HTML im Kontext des Dienstes läuft. Der Browser lädt also sowieso
+herunter; `download` sagt ihm das nur vorher.
+
+Dazu bekam jede Trefferzeile eine Sprungmarke `#t-…`, auf die ihr
+eigener Link zeigt – damit hält auch der Klick auf einen Treffer die
+Stelle. Beides ohne JavaScript.
+
+**Geprüft am gerenderten HTML**, nicht nur an Tests: 27 Zeilen, alle
+mit passendem Sprungziel, keine doppelte Marke. Dabei fiel auf, dass
+die erste Messung »0 Anhang-Links« ergab – die gewählte Mail hatte
+gar keinen Anhang. *Eine Null, die wie ein Erfolg aussieht, ist der
+gefährlichste Messwert.*
+
+Werkzeug dafür im Notizordner: `trefferliste()` ist eine reine
+Funktion, Treffer rein, HTML raus. Für das Ansehen der Oberfläche
+braucht es **keinen** Webserver – was gut ist, weil `uvicorn` und
+`fastapi` auf diesem Rechner gar nicht installiert sind (daher auch
+die 96 übersprungenen Tests).
+
+### Vormittags: eine Migration, die beim Abbruch aufgibt
 
 **Ein Regressionsfehler meiner eigenen Änderung vom 01.12., zwei Tage
 im Produktivbetrieb unbemerkt.** Stephan mit einem Bildschirmfoto:

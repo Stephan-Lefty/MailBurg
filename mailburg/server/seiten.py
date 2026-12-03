@@ -223,6 +223,12 @@ _KOPF = """<!doctype html>
      sonst weiß niemand, wozu die Mail rechts gehört. */
   ol.treffer a.offen {{ background: rgba(198, 40, 40, .12);
                         box-shadow: inset 3px 0 0 var(--marke); }}
+  /* **Etwas Luft über der Sprungmarke.** Sonst klebt der angeklickte
+     Treffer nach dem Laden hart am oberen Fensterrand, und man sieht
+     nicht mehr, dass darüber noch Liste ist. Kein ``scroll-behavior:
+     smooth``: Eine Animation bei jedem Klick wäre ein Zappeln, kein
+     Gewinn. */
+  ol.treffer li {{ scroll-margin-top: 1.5rem; }}
   .vorschau .leer {{ padding: 1rem 0; }}
   /* **``min-width: 0`` auf beiden Seiten.** Ein Grid-Feld wird sonst
      nie schmaler als sein längstes unteilbares Wort - und eine
@@ -957,8 +963,17 @@ def _zeile(treffer, ausdruck: str = "", seite_nr: int = 1,
     klammer = ' <span class="klammer">📎</span>' if treffer.has_attachments else ""
     betreff = treffer.subject or "(ohne Betreff)"
     jetzt = ' class="offen"' if treffer.hash == offen else ""
+    # **Die Sprungmarke hält die Liste an Ort und Stelle.** Ein Klick
+    # lädt die ganze Seite neu – das ist der Entwurf, und er bleibt –,
+    # und der Browser beginnt eine neue Seite oben. Wer bei Treffer 40
+    # war, scrollte danach wieder dorthin. Mit ``#t-…`` im Ziel und
+    # derselben Marke an der Zeile rückt der Browser genau diesen
+    # Treffer ins Bild, ohne JavaScript und ohne Zutun.
+    marke = f"t-{treffer.hash[:16]}"
     return (
-        f'<li><a href="{_suchadresse(ausdruck, seite_nr, treffer.hash)}"{jetzt}>'
+        f'<li id="{marke}">'
+        f'<a href="{_suchadresse(ausdruck, seite_nr, treffer.hash)}#{marke}"'
+        f"{jetzt}>"
         f'<span class="wer">{html.escape(absender)}</span>'
         f'<span class="wann">{html.escape(datum)}</span>'
         f'<span class="was">{html.escape(betreff)}{klammer}</span>'
@@ -1182,11 +1197,36 @@ def _kopfzeilen(kopf: dict[str, Any]) -> str:
 
 
 def _anhangsliste(anhaenge, kennung: str) -> str:
-    """Die Anhänge zum Herunterladen, mit Name und Größe."""
+    """Die Anhänge zum Herunterladen, mit Name und Größe.
+
+    **Mit ``download``, und das ist kein Schönheitsfehler gewesen.**
+    Ohne das Attribut hält der Browser den Link für eine Navigation:
+    Er verlässt die Seite, fragt den Anhang ab, bekommt vom Server
+    ``Content-Disposition: attachment`` – und lädt doch nur herunter.
+    Die Reise war umsonst, aber die Seite ist durch sie hindurch; was
+    danebenstand, steht wieder am Anfang.
+
+    Stephan am 2026-12-03: *»wenn ich dann auf die rechte Seite
+    klicke, weil dort eine pdf drin ist, die öffnen möchte, dann
+    scrollt die linke Leiste wieder ganz nach oben«* – und damit ist
+    die Stelle in der Trefferliste weg, an der er gerade war.
+
+    **Die Funktion ändert sich nicht.** Der Anhang kommt ohnehin
+    immer als Download: ``lesen.py`` setzt ``attachment`` und
+    ``application/octet-stream``, damit kein fremdes HTML im Kontext
+    dieses Dienstes läuft. ``download`` sagt dem Browser nur vorher,
+    was er nachher sowieso erfährt – und erspart ihm die Navigation.
+
+    Dass es so gemeint war, steht schon im Skript des Rahmens: Es
+    schaltet den Hinweis »MailBurg sucht …« bei jedem Klick auf einen
+    eigenen Link ein, **außer bei einem mit ``download``**. Für
+    Anhänge blitzte er also auf, obwohl nichts gesucht wurde.
+    """
     if not anhaenge:
         return ""
     stuecke = "".join(
-        f'<li><a href="/nachricht/{html.escape(kennung)}/anhang/{nummer}">'
+        f'<li><a href="/nachricht/{html.escape(kennung)}/anhang/{nummer}"'
+        f' download="{html.escape(stueck.filename or f"anhang-{nummer + 1}")}">'
         f"{html.escape(stueck.filename or f'Anhang {nummer + 1}')}</a>"
         f"<span> · {html.escape(sprache.groesse(stueck.size))}</span></li>"
         for nummer, stueck in enumerate(anhaenge)

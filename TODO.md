@@ -210,6 +210,40 @@ Test.**
   fallen könnte« – war besser als meine: Ich hatte auf die Umwege
   verwiesen und übersehen, wie das Ergebnis beim Anwender aussieht.
 
+### Die Trefferliste sprang beim Öffnen eines Anhangs nach oben (2026-12-03)
+
+- [x] **Dem Anhang-Link fehlte `download`.** Stephan: *»wenn ich dann
+  auf die rechte Seite klicke, weil dort eine pdf drin ist, die öffnen
+  möchte, dann scrollt die linke Leiste wieder ganz nach oben«* – bei
+  595.000 Mails und fünfzig Treffern je Seite sucht man seine Stelle
+  danach von Hand wieder.
+
+  Der Browser hielt den Link für eine Navigation: Er verließ die
+  Seite, fragte den Anhang ab, bekam `Content-Disposition:
+  attachment` und lud doch nur herunter. **Die Reise war umsonst,
+  aber die Seite war durch sie hindurch.**
+
+  *Dass es so gemeint war, stand im eigenen Skript:* Es zeigt
+  »MailBurg sucht …« bei jedem Klick auf einen eigenen Link, **außer
+  bei einem mit `download`**. Die Ausnahme war vorgesehen, die
+  Anhänge haben das Attribut nur nie bekommen – weshalb der Hinweis
+  dort auch unnötig aufblitzte.
+
+  **An der Funktion ändert sich nichts:** Ein Anhang kommt ohnehin
+  immer als Download, der Dienst setzt `attachment` und
+  `application/octet-stream`.
+
+- [x] **Und der Klick auf einen Treffer hält jetzt auch die Stelle.**
+  Jede Zeile trägt eine Sprungmarke, auf die ihr eigener Link zeigt.
+  Ohne JavaScript.
+
+- [x] **Die Rückfrage hat die Korrektur gerettet.** Stephans erste
+  Beschreibung war mehrdeutig; ich habe gesagt, wie ich sie verstehe,
+  statt loszubauen. Die Antwort nannte einen anderen Ablauf als den
+  angenommenen – beim Raten hätte ich nur die Trefferzeilen angefasst
+  und den Anhang-Link übersehen, also genau die Stelle, um die es
+  ging.
+
 ### Die Trefferliste war nicht mehr sortiert (2026-12-03)
 
 - [x] **Ein Regressionsfehler der 1.9.0, zwei Tage im Betrieb
