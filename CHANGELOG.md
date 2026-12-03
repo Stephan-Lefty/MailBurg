@@ -49,6 +49,17 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
   Qt-Element, das seine Stelle behält — es wird ja keine Seite neu
   geladen.
 
+- **Die Vorschau läuft jetzt mit.** Sie beginnt am Seitenanfang und
+  ist nur bildschirmhoch; wer weit unten in der Liste eine Mail
+  anklickte, sah rechts nichts mehr — die Mail stand weit darüber.
+
+  **Das fehlte ihr, seit es sie gibt.** Nur fiel es nie auf: Die Seite
+  sprang bei jedem Klick an den Anfang, und damit war die Vorschau
+  immer im Blick. Erst dadurch, dass die Trefferliste ihre Stelle
+  hält, wurde der Mangel sichtbar. *Die Postfachspalte links hat ihr
+  `sticky` von Anfang an — wieder zwei Stellen, eine nachgezogen, die
+  andere nicht.*
+
 - **Und auch der Klick auf einen Treffer hält die Stelle — genau.**
   Er lädt die Seite neu, und eine neue Seite beginnt oben.
 

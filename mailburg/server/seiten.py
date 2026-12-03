@@ -207,13 +207,36 @@ _KOPF = """<!doctype html>
   /* **Die Vorschau rollt für sich.** Sonst schiebt eine lange Mail die
      Trefferliste aus dem Bild, und der nächste Klick beginnt mit
      Scrollen. Die Höhe richtet sich nach dem Fenster, nicht nach dem
-     Inhalt. */
+     Inhalt.
+
+     **Und sie läuft mit, wie die Postfachspalte daneben.** Das fehlte
+     ihr seit dem Tag, an dem es sie gibt – nur fiel es nicht auf,
+     weil die Seite bei jedem Klick ohnehin an den Anfang sprang und
+     die Vorschau damit immer im Blick war. Seit die Trefferliste ihre
+     Stelle hält (2026-12-03), bleibt die Seite unten stehen: Stephan
+     klickte eine Mail an, die Markierung sprang richtig um, und
+     rechts war nichts zu sehen – die Mail stand weit darüber.
+
+     *Wieder zwei Stellen, eine nachgezogen, die andere nicht* – der
+     ``aside`` ein paar Zeilen weiter unten hat sein ``sticky`` von
+     Anfang an. Die Korrektur an der Trefferliste hat diesen Mangel
+     nicht verursacht, sondern aufgedeckt.
+
+     ``top`` und ``max-height`` gehören zusammen: Was oben einen
+     Abstand von 1 rem hält, darf höchstens ``100vh - 2rem`` hoch
+     sein, sonst steht das untere Ende außerhalb des Fensters und der
+     letzte Absatz einer Mail ist nicht erreichbar. */
   .vorschau {{ border-left: 1px solid #d6dde8; padding-left: 1.5rem;
-               max-height: calc(100vh - 12rem); overflow-y: auto;
+               position: sticky; top: 1rem;
+               max-height: calc(100vh - 2rem); overflow-y: auto;
                min-width: 0; }}
+  /* Untereinander ist »mitlaufen« sinnlos: Die Vorschau steht dann
+     unter der Liste, und beides zugleich im Blick zu haben, geht auf
+     einem schmalen Bildschirm ohnehin nicht. */
   @media (max-width: 55rem) {{
     .vorschau {{ border-left: none; border-top: 1px solid #d6dde8;
-                 padding-left: 0; padding-top: 1rem; max-height: none; }}
+                 padding-left: 0; padding-top: 1rem; max-height: none;
+                 position: static; }}
   }}
   .vorschau h2 {{ margin: 0 0 .8rem; font-size: 1.15rem; }}
   .vorschau dl.kopf {{ margin-bottom: 1rem; font-size: .92rem; }}
