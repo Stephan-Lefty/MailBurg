@@ -172,6 +172,35 @@ something quietly. Not one would have surfaced on its own.
   gh workflow run Tests --ref main -f breit=true
   ```
 
+### Only the right-hand column changes now (2026-12-03, evening)
+
+- [x] **Every click reloaded the whole page – that was the root of
+  all of it.** Stephan described it as the screen being switched off
+  and on again for a fraction of a second: not easy on the eyes, and
+  not professional-looking.
+
+  The yardstick is MailStore, which the staff use in parallel: the
+  list on the left stays put, the pane on the right is fixed, and
+  only its content changes. The web interface now behaves the same
+  way — a click swaps out just the `.vorschau`; nothing on the left
+  is touched.
+
+  **The links stay real links.** Ctrl-click, middle click, shift, no
+  JavaScript, a failed fetch or an expired session — each one gets
+  the full page as before. Only the plain left click is intercepted.
+
+- [x] **Two follow-on bugs, both previously invisible.** The preview
+  was missing `position: sticky` (since the day it existed), and the
+  browser carried its scroll position over from the previous mail.
+  Both only surfaced once the list stopped jumping. *A fix that
+  exposes a flaw did not cause it — but to the user it looks the
+  same.*
+
+- [x] **The test driver checks the script by running it**, 17 cases
+  with `node`. Rewritten rather than patched — and that turned up a
+  bug in the driver itself: a stub element was missing a method, and
+  one case promptly reported 0 instead of 1.
+
 ### The hit list jumped to the top when opening an attachment (2026-12-03)
 
 - [x] **The attachment link was missing `download`.** Stephan: opening

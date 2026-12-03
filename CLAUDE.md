@@ -69,6 +69,92 @@ Die Werkzeugleiste nimmt dafür ein freiwilliges fünftes Feld. Alte
 Vier-Tupel bleiben gültig – auch das geprüft, denn die Leiste wird
 von fünf Seiten aufgerufen.
 
+### Abends: alle drei Befunde hatten dieselbe Wurzel
+
+Nach dem Einspielen der 1.9.4 auf dem Firmenserver kamen zwei
+weitere Meldungen, und beide waren Folgen der ersten Korrektur:
+
+1. *»Die linke Leiste funktioniert jetzt, aber die Mail wird rechts
+   nicht angezeigt!«* – der Vorschau fehlte `position: sticky`, seit
+   es sie gibt. Die Postfachspalte daneben hatte es von Anfang an.
+2. *»Man muss bei jeder Mail mit der Maus auf der rechten Seite nach
+   oben gehen!«* – der Browser überträgt die Rollposition der
+   rechten Spalte von der vorigen Mail auf die neue.
+
+**Beide waren vorher unsichtbar**, weil die Seite bei jedem Klick an
+den Anfang sprang. Erst dadurch, dass die Liste stehenblieb, traten
+sie hervor. *Eine Korrektur, die einen Mangel aufdeckt, hat ihn
+nicht verursacht – aber für den Anwender sieht es genauso aus.*
+
+Dann der eigentliche Punkt:
+
+> Das sieht dann jedes mal aus wie ein Sekundenbruchteil aus- und
+> wieder angeschaltet und das ist nicht augenfreundlich und sieht
+> nicht professionell aus!
+
+**Damit war klar, dass die drei Flicken das Symptom behandelt
+hatten.** Die Wurzel ist, dass jeder Klick die ganze Seite neu lädt:
+
+| Befund | Ursache |
+|---|---|
+| Liste springt nach oben | Seite neu |
+| Vorschau außer Sicht | Seite neu |
+| Mail beginnt in der Mitte | Seite neu |
+| Flackern | Seite neu |
+
+Die ersten drei ließen sich einzeln flicken, das vierte nicht – kein
+Kniff macht einen Seitenneuaufbau unsichtbar.
+
+### Der Maßstab ist MailStore, und das gehört so
+
+Auf die Frage, was genau fehlt, kam nicht »Flackern weg«, sondern
+ein Vergleich:
+
+> Da ist es so, dass die linke Seite an der Position stehen bleibt
+> egal ob ich eine Mail von weiter oben oder unten nehme. Und das
+> "Fenster" auf der rechten Seite ist fix. Deshalb bewegt sich da
+> dann optisch nur im rechten Fenster etwas.
+
+**Das ist die Software, die die Mitarbeiter täglich benutzen.** Wer
+beide kennt, misst die eine an der anderen – und MailStore ist ein
+Programmfenster, in dem so etwas selbstverständlich ist.
+
+**Deshalb tauscht die Weboberfläche jetzt nur die rechte Spalte.**
+Beim Klick auf einen Treffer holt das Skript die Seite per `fetch`,
+schneidet die `.vorschau` heraus und ersetzt die vorhandene. Links
+wird gar nichts angefasst.
+
+Damit ist auch die Hälfte der Flicken von vorher überflüssig
+geworden – die gemerkte Scrollposition etwa greift nur noch, wenn
+jemand ohne JavaScript arbeitet oder die Seite neu lädt. Sie bleibt
+trotzdem: Sie ist die Grundlage, auf der der Austausch nur eine
+Verbesserung ist.
+
+**Was dabei nicht kaputtgehen durfte**, und jedes davon ist ein
+eigener ausgeführter Test:
+
+- Strg-Klick, Mittelklick und Umschalt-Klick öffnen weiterhin einen
+  neuen Tab beziehungsweise ein neues Fenster – mit der *ganzen*
+  Seite.
+- Ohne `fetch`, `DOMParser`, `history.pushState` oder `replaceWith`
+  greift das Skript gar nicht erst ein.
+- Scheitert der Austausch, wird navigiert. **Das deckt »Anmeldung
+  abgelaufen« mit ab:** Dann kommt die Anmeldeseite zurück, in der
+  es keine `.vorschau` gibt, und der Browser geht den gewöhnlichen
+  Weg dorthin, statt stumm stehenzubleiben.
+- Die Adresse kommt per `pushState` in den Verlauf; sonst zeigte ein
+  Neuladen etwas anderes als der Bildschirm.
+
+**Der Testtreiber ist dafür neu geschrieben worden, nicht
+geflickt.** Er prüft 17 Fälle durch Ausführen. Dabei fiel ein Fehler
+im Treiber selbst auf: Dem Attrappen-Element für `a.offen` fehlte
+`scrollIntoView`, und prompt meldete Fall 6 eine 0 statt einer 1.
+*Hätte ich die Ausgabe nur überflogen, wäre der Test stumm wertlos
+geworden.*
+
+Stephan hat alles am Firmenserver bestätigt, Strg-Klick
+eingeschlossen.
+
 ### Nur die Weboberfläche, und das ist kein Zufall
 
 Stephan: *»Das ist aber nur bei der Browser-Lösung so, in meiner

@@ -210,6 +210,36 @@ Test.**
   fallen könnte« – war besser als meine: Ich hatte auf die Umwege
   verwiesen und übersehen, wie das Ergebnis beim Anwender aussieht.
 
+### Nur noch die rechte Spalte wechselt (2026-12-03, abends)
+
+- [x] **Jeder Klick lud die ganze Seite neu – das war die Wurzel von
+  allem.** Stephan: *»Das sieht dann jedes mal aus wie ein
+  Sekundenbruchteil aus- und wieder angeschaltet und das ist nicht
+  augenfreundlich und sieht nicht professionell aus!«*
+
+  Maßstab ist MailStore, das die Mitarbeiter parallel nutzen: *»Die
+  linke Seite bleibt an der Position stehen … und das Fenster auf
+  der rechten Seite ist fix.«* Genau so verhält sich die
+  Weboberfläche jetzt: Beim Klick wird nur die `.vorschau`
+  ausgetauscht, links wird nichts angefasst.
+
+  **Die Links bleiben echte Links.** Strg-Klick, Mittelklick,
+  Umschalt, kein JavaScript, Fehler beim Holen oder eine abgelaufene
+  Anmeldung – jedes Mal die volle Seite wie bisher. Abgefangen wird
+  nur der schlichte Linksklick.
+
+- [x] **Zwei Folgefehler, beide vorher unsichtbar.** Der Vorschau
+  fehlte `position: sticky` (seit es sie gibt), und der Browser
+  übertrug ihre Rollposition von der vorigen Mail auf die neue.
+  Beides fiel erst auf, als die Liste stehenblieb. *Eine Korrektur,
+  die einen Mangel aufdeckt, hat ihn nicht verursacht – aber für den
+  Anwender sieht es genauso aus.*
+
+- [x] **Der Testtreiber prüft das Skript durch Ausführen**, 17 Fälle
+  mit `node`. Neu geschrieben statt geflickt – und dabei fiel ein
+  Fehler im Treiber selbst auf: Einem Attrappen-Element fehlte eine
+  Methode, prompt meldete ein Fall 0 statt 1.
+
 ### Die Trefferliste sprang beim Öffnen eines Anhangs nach oben (2026-12-03)
 
 - [x] **Dem Anhang-Link fehlte `download`.** Stephan: *»wenn ich dann
