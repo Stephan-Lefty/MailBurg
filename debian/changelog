@@ -1,3 +1,21 @@
+mailburg (1.9.4) unstable; urgency=medium
+
+  * Die Trefferliste sprang an den Anfang, sobald man einen Anhang
+    oeffnete oder eine Mail anklickte. Dem Anhang-Link fehlte das
+    Attribut "download": Der Browser hielt ihn fuer eine Navigation,
+    verliess die Seite und lud dann doch nur herunter. Dazu haelt die
+    Liste ihre Stelle jetzt genau - ohne JavaScript ueber eine
+    Sprungmarke, mit JavaScript auf den Pixel.
+  * Eine Nachruestung des Suchindex gilt erst als erledigt, wenn sie
+    vermerkt ist. Bricht sie ab - etwa weil der Dienst neu startet -,
+    wird sie beim naechsten Start wiederholt. Vorher blieb eine leere
+    Spalte zurueck, und die Trefferliste war nicht mehr chronologisch.
+  * Ein fremdes Programm bekommt die Umgebung des Systems. Aus einer
+    gepackten Fassung startete der PDF-Betrachter sonst nicht.
+    Gemeldet von joka63 unter NixOS.
+
+ -- Stephan Roesner <noreply@github.com>  Mon, 07 Dec 2026 09:00:00 +0100
+
 mailburg (1.9.3) unstable; urgency=medium
 
   * Ein vorhandenes Archiv behaelt beim Einrichten seinen Namen. Wer

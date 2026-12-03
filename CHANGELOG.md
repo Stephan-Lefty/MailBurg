@@ -9,6 +9,8 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unveröffentlicht]
 
+## [1.9.4] – 2026-12-07
+
 ### Behoben
 
 - **Die Trefferliste sprang an den Anfang, sobald man einen Anhang

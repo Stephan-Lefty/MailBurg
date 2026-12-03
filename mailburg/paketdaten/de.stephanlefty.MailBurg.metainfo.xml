@@ -119,6 +119,7 @@
     in CHANGELOG.md und wird hier nicht zweimal gepflegt.
   -->
   <releases>
+    <release version="1.9.4" date="2026-12-07"/>
     <release version="1.9.3" date="2026-12-02"/>
   </releases>
 </component>
