@@ -80,11 +80,62 @@ behält. Im Browser ist jeder Klick eine neue Seite, und eine neue
 Seite beginnt oben.
 
 **Das ist zugleich der Maßstab.** Wer beide Fassungen benutzt,
-erwartet im Browser, was er im Fenster kennt. Die Sprungmarke kommt
-nah heran, ist aber nicht dasselbe: Der angeklickte Treffer rückt an
-den oberen Rand, statt stehen zu bleiben. Exakt stehenbleiben ginge
-nur mit JavaScript – das wäre das zweite Skript der Oberfläche und
-gehört nicht ohne Stephans Entscheidung hinein.
+erwartet im Browser, was er im Fenster kennt.
+
+### Und die Begründung hat die Lösung geändert
+
+Auf die Frage, ob die Sprungmarke genügt, kam nicht »ja« oder
+»nein«, sondern der Arbeitsablauf dahinter:
+
+> Ich suche von einen Kunden eine Mail, finde aber bei der Suche 40
+> Mails, dann möchte ich auf der linken Seite immer sehen in welcher
+> Mail ich mich befinde um dann die nächste zu nehmen und so
+> chronologisch vorzugehen!
+
+**Damit war die Marke zu wenig** – sie zieht den Treffer nach oben,
+und die Mails davor sind weg. Wer eine Liste durchgeht, braucht die
+Nachbarn in beide Richtungen.
+
+**Und sie verriet einen zweiten Fall**, den ich sonst übersehen
+hätte: Wer den untersten sichtbaren Treffer anklickt, bekommt ihn
+mit der genauen Stelle zwar zurück – aber halb abgeschnitten am
+Rand, und die Markierung sieht man nicht. Dann ist »wo bin ich«
+wieder offen, obwohl die Liste stillstand. Deshalb rückt das Skript
+den gewählten Treffer hinterher ins Bild, mit `block: "nearest"`:
+Steht er schon da, geschieht gar nichts.
+
+*Nach dem Was zu fragen hätte »ja, exakt« ergeben. Nach dem Warum zu
+fragen hat einen zweiten Mangel mitgefunden.*
+
+### Zwei Lagen, und die untere trägt ohne Skript
+
+- **Ohne JavaScript:** die Sprungmarke `#t-…`. Der Treffer kommt
+  wenigstens ins Bild.
+- **Mit JavaScript:** die genaue Stelle aus `sessionStorage`, dazu
+  das Hineinrücken. Genauigkeit statt Funktion – ein Browser ohne
+  Skripte verliert nur die erste.
+
+`sessionStorage` und nicht `localStorage`: Zwei Fenster nebeneinander
+sind in einem Archiv der Normalfall, und das eine soll das andere
+nicht verschieben. Jeder Zugriff in `try` – in privaten Fenstern
+wirft schon das Lesen, und eine Stelle in einer Liste ist es nicht
+wert, dass daran eine Seite zerbricht.
+
+### Das Skript wird ausgeführt, nicht gelesen
+
+`tests/skript_ausfuehren.js` holt den Block aus der **gebauten**
+Seite – eine Kopie wäre beim nächsten Eingriff still veraltet – und
+lässt ihn in einem von Hand gebauten DOM laufen (kein jsdom; eine
+Fremdabhängigkeit für vierzig Zeilen Skript wäre unverhältnismäßig).
+`tests/test_stelle_bleibt.py` ruft ihn auf und prüft sieben Fälle.
+
+**Ob `sessionStorage.setItem` im Quelltext steht, sagt nichts
+darüber, ob es beim richtigen Klick aufgerufen wird.** Beide
+Gegenproben belegen das: ohne `scrollIntoView` zwei rote Tests, ohne
+die Einschränkung auf Treffer-Links einer.
+
+Node liegt auf allen drei CI-Läufern vor. Fehlt es, ist der Test
+übersprungen – und das steht dann auch da.
 
 **Geprüft am gerenderten HTML**, nicht nur an Tests: 27 Zeilen, alle
 mit passendem Sprungziel, keine doppelte Marke. Dabei fiel auf, dass

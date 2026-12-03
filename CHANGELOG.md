@@ -47,11 +47,27 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
   Qt-Element, das seine Stelle behält — es wird ja keine Seite neu
   geladen.
 
-- **Und auch der Klick auf einen Treffer hält die Stelle.** Er lädt
-  die Seite neu, und eine neue Seite beginnt oben. Jede Zeile trägt
-  jetzt eine Sprungmarke, auf die ihr eigener Link zeigt; der Browser
-  rückt damit genau den angeklickten Treffer ins Bild. Ohne
-  JavaScript — die Weboberfläche kommt weiter ohne aus.
+- **Und auch der Klick auf einen Treffer hält die Stelle — genau.**
+  Er lädt die Seite neu, und eine neue Seite beginnt oben.
+
+  Stephans Begründung, warum eine Sprungmarke allein nicht genügt:
+  *»Ich suche von einem Kunden eine Mail, finde aber bei der Suche 40
+  Mails, dann möchte ich auf der linken Seite immer sehen in welcher
+  Mail ich mich befinde um dann die nächste zu nehmen und so
+  chronologisch vorzugehen!«* Wer so arbeitet, braucht die Nachbarn
+  in **beide** Richtungen — eine Marke zöge den Treffer nach oben und
+  nähme ihm die Mails davor.
+
+  Deshalb zwei Lagen. **Ohne JavaScript** trägt jede Zeile eine
+  Sprungmarke, auf die ihr eigener Link zeigt; der Treffer kommt
+  wenigstens ins Bild. **Mit JavaScript** wird die Stelle genau
+  wiederhergestellt, und falls der gewählte Treffer dabei am Rand
+  abgeschnitten wäre, rückt er hinein — aber nur so weit wie nötig.
+  Ein Browser ohne Skripte verliert die Genauigkeit, nicht die
+  Funktion.
+
+  Geprüft wird das Skript, indem es **ausgeführt** wird, nicht indem
+  im HTML nach Text gesucht wird.
 
 - **Die Trefferliste war nicht mehr chronologisch sortiert** – ein
   Regressionsfehler der Fassung 1.9.0.

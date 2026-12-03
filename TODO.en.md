@@ -194,8 +194,24 @@ something quietly. Not one would have surfaced on its own.
   as a download anyway, the service sets `attachment` and
   `application/octet-stream`.
 
-- [x] **And clicking a hit now keeps your place too.** Every row
-  carries an anchor that its own link points at. No JavaScript.
+- [x] **And clicking a hit now keeps your place too – exactly.**
+  Stephan's reason why an anchor alone is not enough: going through
+  40 hits for one customer, he needs to see *which* mail he is on in
+  order to take the next one. That needs neighbours in **both**
+  directions; an anchor would pull the hit to the top.
+
+  **Two layers:** without JavaScript the anchor, with JavaScript the
+  exact position from `sessionStorage`. A browser without scripts
+  loses the precision, not the function.
+
+  **The reason uncovered a second flaw:** clicking the bottom-most
+  visible hit returns it to the same spot – but clipped at the edge,
+  with the highlight out of sight. The script therefore nudges it
+  into view afterwards, with `block: "nearest"`. *Asking what would
+  have yielded »yes, exactly«; asking why found more.*
+
+  The script is checked by **running** it (`node`), not by searching
+  the HTML – `tests/skript_ausfuehren.js`.
 
 - [x] **»Save as file (.eml)« had the same flaw**, in both places
   the button appears. **Not** »Open in mail program«: that one

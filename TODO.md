@@ -233,9 +233,27 @@ Test.**
   immer als Download, der Dienst setzt `attachment` und
   `application/octet-stream`.
 
-- [x] **Und der Klick auf einen Treffer hält jetzt auch die Stelle.**
-  Jede Zeile trägt eine Sprungmarke, auf die ihr eigener Link zeigt.
-  Ohne JavaScript.
+- [x] **Und der Klick auf einen Treffer hält jetzt auch die Stelle –
+  genau.** Stephans Begründung, warum eine Sprungmarke allein nicht
+  reicht: *»Ich suche von einen Kunden eine Mail, finde aber bei der
+  Suche 40 Mails, dann möchte ich auf der linken Seite immer sehen in
+  welcher Mail ich mich befinde um dann die nächste zu nehmen und so
+  chronologisch vorzugehen!«* Wer so arbeitet, braucht die Nachbarn
+  in **beide** Richtungen; eine Marke zöge den Treffer nach oben.
+
+  **Zwei Lagen:** ohne JavaScript die Sprungmarke, mit JavaScript die
+  genaue Stelle aus `sessionStorage`. Ein Browser ohne Skripte
+  verliert die Genauigkeit, nicht die Funktion.
+
+  **Die Begründung hat einen zweiten Mangel mitgefunden:** Wer den
+  untersten sichtbaren Treffer anklickt, bekommt ihn mit der genauen
+  Stelle zwar zurück – aber halb abgeschnitten, und die Markierung
+  sieht man nicht. Das Skript rückt ihn deshalb hinterher ins Bild,
+  mit `block: "nearest"`. *Nach dem Was zu fragen hätte »ja, exakt«
+  ergeben; nach dem Warum zu fragen hat mehr gefunden.*
+
+  Geprüft wird das Skript durch **Ausführen** (`node`), nicht durch
+  Suchen im HTML – `tests/skript_ausfuehren.js`.
 
 - [x] **»Als Datei speichern (.eml)« hatte denselben Mangel**, an
   beiden Stellen, an denen der Knopf steht. **Nicht** dagegen »Im

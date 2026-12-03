@@ -351,6 +351,86 @@ _KOPF = """<!doctype html>
     if (zeiger) clearTimeout(zeiger);
     document.documentElement.classList.remove("sucht");
   }});
+
+  /* **Die Stelle in der Trefferliste überlebt den Klick – genau.**
+
+     Die Sprungmarke `#t-…` an jeder Zeile tut das auch, aber nicht
+     genau: Sie rückt den angeklickten Treffer an den oberen Rand.
+     Im Fenster bleibt die Liste dagegen stehen, wo sie stand, und
+     wer beide Fassungen benutzt, erwartet im Browser dasselbe.
+     Stephans Entscheidung vom 2026-12-03, nachdem er die Marke
+     gesehen hatte.
+
+     **Die Marke bleibt trotzdem.** Sie ist die Grundlage: Ohne
+     JavaScript rückt sie den Treffer wenigstens ins Bild. Dieses
+     Stück legt sich nur darüber – ein Browser ohne Skripte verliert
+     die Genauigkeit, nicht die Funktion.
+
+     **Nur bei Treffer-Links.** Eine neue Suche, das Blättern und
+     jeder andere Weg sollen oben anfangen; erkennbar sind die
+     gemeinten Links an ihrem `#t-`. Aus demselben Grund wird beim
+     Laden nur wiederhergestellt, wenn die *Zieladresse* eine solche
+     Marke trägt.
+
+     **`sessionStorage` und nicht `localStorage`:** Die Stelle gilt
+     für diesen einen Tab und diese eine Sitzung. In zwei Fenstern
+     nebeneinander zu suchen ist der Normalfall in einem Archiv, und
+     das eine soll das andere nicht verschieben. Beim Schließen des
+     Tabs ist sie weg, und das ist richtig.
+
+     **Jeder Zugriff in `try`:** In privaten Fenstern und bei
+     gesperrten Speicherrechten wirft schon das Lesen. Eine Stelle
+     in einer Liste ist das nicht wert, dass daran eine Seite
+     zerbricht. */
+  var STELLE = "mailburg.stelle";
+  function trefferlink(a) {{
+    return a && a.hash && a.hash.lastIndexOf("#t-", 0) === 0;
+  }}
+  document.addEventListener("click", function (e) {{
+    var a = e.target.closest ? e.target.closest("a") : null;
+    if (!trefferlink(a)) return;
+    try {{
+      sessionStorage.setItem(STELLE, String(window.scrollY || 0));
+    }} catch (x) {{}}
+  }}, true);
+  document.addEventListener("DOMContentLoaded", function () {{
+    /* Erst holen, dann sofort löschen: Die Stelle gilt für diesen
+       einen Sprung. Bliebe sie stehen, versetzte sie später eine
+       Seite, zu der sie nicht gehört. */
+    var wert = null;
+    try {{
+      wert = sessionStorage.getItem(STELLE);
+      sessionStorage.removeItem(STELLE);
+    }} catch (x) {{ return; }}
+    if (wert === null) return;
+    if (location.hash.lastIndexOf("#t-", 0) !== 0) return;
+    var y = parseInt(wert, 10);
+    /* Nach einem Abruf kann die Liste kürzer geworden sein; dann
+       scrollt der Browser ohnehin nur bis zum Ende. */
+    if (y >= 0) window.scrollTo(0, y);
+
+    /* **Und der gewählte Treffer muss im Bild sein.** Stephans
+       Begründung für die genaue Stelle, am 2026-12-03:
+
+           Ich suche von einem Kunden eine Mail, finde aber bei der
+           Suche 40 Mails, dann möchte ich auf der linken Seite
+           immer sehen in welcher Mail ich mich befinde um dann die
+           nächste zu nehmen und so chronologisch vorzugehen!
+
+       Die Stelle allein genügt dafür nicht: Wer den untersten
+       sichtbaren Treffer anklickt, bekommt ihn danach zwar an
+       dieselbe Stelle – aber halb abgeschnitten am Rand, und die
+       Markierung sieht man nicht. Dann ist die Frage »wo bin ich«
+       wieder offen, obwohl die Liste stillstand.
+
+       `block: "nearest"` rückt nur so weit, wie nötig: Steht der
+       Treffer schon im Bild, geschieht gar nichts. Das ist der
+       Unterschied zur Sprungmarke, die ihn immer nach oben zieht. */
+    var gewaehlt = document.querySelector("ol.treffer a.offen");
+    if (gewaehlt && gewaehlt.scrollIntoView) {{
+      gewaehlt.scrollIntoView({{block: "nearest"}});
+    }}
+  }});
 }})();
 </script>
 """
