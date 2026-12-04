@@ -275,15 +275,33 @@ directory.
 > package built in Nix can.
 >
 > `./install.sh` detects this and stops with that explanation, rather
-> than failing deep inside pip later on. **Two routes still work:** the
+> than failing deep inside pip later on.
+>
+> **The way that works is a package built with Nix** — and **joka63**
+> maintains one, tracking the current stable release:
+>
+> ```bash
+> nix profile install github:joka63/MailBurg/nixos-26.11
+> ```
+>
+> There is a [detailed
+> guide](https://github.com/joka63/MailBurg/blob/nixos-26.11/nix/INSTALL.md).
+> **The branch changes with every stable NixOS release:** once a new
+> one appears, the previous gets security updates for one more month
+> only.
+>
+> *An offer for the time being.* joka63 explicitly regards his fork as
+> a stopgap until someone takes MailBurg into **nixpkgs** and maintains
+> it there. If you would like to do that, please get in touch.
+>
+> **Two other routes work too:** the
 > [AppImage](https://github.com/Stephan-Lefty/MailBurg/releases), which
 > brings everything along and finds the certificates where NixOS keeps
 > them — or `pip install --user '.[imap,anhaenge,packen]'` for the
 > command line alone. Archiving, searching and backing up all work that
 > way; only the window is missing.
 >
-> Explained by **joka63** in the Linux-Guides forum, who packaged
-> MailBurg for NixOS.
+> Explained by **joka63** in the Linux-Guides forum.
 
 Note that the command names are German throughout: `anlegen` (create),
 `importieren` (import), `abrufen` (fetch), `suchen` (search), `pruefen`

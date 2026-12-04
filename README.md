@@ -285,15 +285,33 @@ Quellverzeichnis auf.
 > auflösen, nur mit einem in Nix gebauten Paket.
 >
 > `./install.sh` erkennt das und bricht mit dieser Erklärung ab, statt
-> später tief in pip zu scheitern. **Zwei Wege führen trotzdem zum
-> Ziel:** das [AppImage](https://github.com/Stephan-Lefty/MailBurg/releases),
-> das alles mitbringt und die Zertifikate auch dort findet, wo NixOS sie
+> später tief in pip zu scheitern.
+>
+> **Der gangbare Weg ist ein in Nix gebautes Paket** – und **joka63**
+> pflegt eines, passend zur jeweils aktuellen stabilen Fassung:
+>
+> ```bash
+> nix profile install github:joka63/MailBurg/nixos-26.11
+> ```
+>
+> Dazu gibt es eine [ausführliche
+> Anleitung](https://github.com/joka63/MailBurg/blob/nixos-26.11/nix/INSTALL.md).
+> **Der Branch wechselt mit jeder stabilen NixOS-Fassung:** Nach einer
+> neuen Veröffentlichung bekommt die vorige nur noch einen Monat lang
+> Sicherheitsupdates.
+>
+> *Ein Angebot auf Zeit.* joka63 versteht seinen Fork ausdrücklich als
+> Zwischenlösung, bis sich jemand findet, der MailBurg in **nixpkgs**
+> aufnimmt und dort pflegt. Wer das übernehmen möchte: gern melden.
+>
+> **Zwei weitere Wege gehen auch:** das
+> [AppImage](https://github.com/Stephan-Lefty/MailBurg/releases), das
+> alles mitbringt und die Zertifikate auch dort findet, wo NixOS sie
 > ablegt – oder `pip install --user '.[imap,anhaenge,packen]'` für die
 > Kommandozeile allein. Archivieren, Suchen und Sichern gehen damit
 > vollständig; es fehlt nur das Fenster.
 >
-> Erklärt von **joka63** im Linux-Guides-Forum, der MailBurg für NixOS
-> paketiert hat.
+> Erklärt von **joka63** im Linux-Guides-Forum.
 
 **Wenn Sie einzelne Zusätze wählen:** Der Kern kommt ohne Fremdpakete aus, aber
 er kann dann auch nur das Nötigste. Was wozu gehört:
