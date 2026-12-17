@@ -25,6 +25,80 @@ class QuotenTest(unittest.TestCase):
         self.assertEqual(quoten("   "), "")
 
 
+class SchonGequotetTest(unittest.TestCase):
+    """**Ein Ausdruck aus der einfachen Suche überlebt den Umzug.**
+
+    Gemeldet von Stephan am 2026-12-08 aus dem Firmenarchiv. Er
+    hatte in der einfachen Suche ``"Elementanfrage über HaBeFa"``
+    benutzt, den Ausdruck herauskopiert und in die ausführliche
+    Suche eingesetzt – der naheliegendste Weg, eine Suche zu
+    verfeinern, die man schon hat.
+
+    Die Maske setzte noch einmal Anführungszeichen darum. Aus der
+    einen Phrase wurden drei einzeln mit UND verknüpfte Wörter, und
+    an das letzte geriet ein Schwanz übrig gebliebener
+    Anführungszeichen.
+
+    **Nichts davon stürzte ab.** Es kamen Treffer, nur die falschen:
+    328 statt 316. Eine Phrase ist enger als ein einzelnes Wort –
+    sie verlangt die Wörter direkt hintereinander – und kann deshalb
+    nie gleich viele Treffer liefern wie das Wort allein. Dass beide
+    Suchen dieselbe Zahl meldeten, war der Hinweis, und er kam von
+    Stephan.
+
+    *In einem Archiv ist eine zu lange Trefferliste genauso
+    unbrauchbar wie eine zu kurze, und man sieht ihr nichts an.*
+    """
+
+    def test_ein_gequoteter_wert_bleibt_unveraendert(self):
+        self.assertEqual(
+            quoten('"Elementanfrage über HaBeFa"'),
+            '"Elementanfrage über HaBeFa"',
+        )
+
+    def test_getippt_und_kopiert_ergeben_dasselbe(self):
+        """**Der Kern.** Ob jemand die Anführungszeichen selbst setzt
+        oder nicht, darf am Ergebnis nichts ändern."""
+        self.assertEqual(
+            quoten("Elementanfrage über HaBeFa"),
+            quoten('"Elementanfrage über HaBeFa"'),
+        )
+
+    def test_auch_im_ganzen_ausdruck(self):
+        """Nicht nur die Hilfsfunktion – das, was die Maske baut."""
+        leere = {feld.name: "" for feld in FELDER}
+
+        getippt = dict(leere, begriff="Elementanfrage über HaBeFa")
+        kopiert = dict(leere, begriff='"Elementanfrage über HaBeFa"')
+
+        self.assertEqual(ausdruck(getippt), ausdruck(kopiert))
+        self.assertNotIn('""', ausdruck(kopiert))
+
+    def test_und_in_einem_feld_mit_schluesselwort(self):
+        """``betreff:"Rechnung Nr"`` kommt genauso aus der einfachen
+        Suche zurück wie der Freitext."""
+        leere = {feld.name: "" for feld in FELDER}
+
+        self.assertEqual(
+            ausdruck(dict(leere, betreff='"Rechnung Nr"')),
+            ausdruck(dict(leere, betreff="Rechnung Nr")),
+        )
+
+    def test_die_suche_sieht_danach_eine_phrase(self):
+        """**Bis in die Abfrage hinein geprüft.** Ein Ausdruck, der
+        richtig aussieht, nützt nichts, wenn die Suche daraus wieder
+        Einzelwörter macht."""
+        from mailburg.search.query import build
+
+        leere = {feld.name: "" for feld in FELDER}
+        gebaut = ausdruck(dict(leere, begriff='"Elementanfrage über HaBeFa"'))
+        werte = build(gebaut)[1]
+
+        self.assertEqual(len(werte), 1, f"keine einzelne Phrase: {werte}")
+        self.assertNotIn(" AND ", werte[0])
+        self.assertIn("Elementanfrage über HaBeFa", werte[0])
+
+
 class AusdruckTest(unittest.TestCase):
     def test_nichts_ausgefuellt(self):
         self.assertEqual(ausdruck({}), "")

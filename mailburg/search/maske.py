@@ -23,10 +23,38 @@ from dataclasses import dataclass
 
 
 def quoten(wert: str) -> str:
-    """Setzt einen Wert in Anführungszeichen, wenn er Leerzeichen enthält."""
+    """Setzt einen Wert in Anführungszeichen, wenn er Leerzeichen enthält.
+
+    **Aber nicht zweimal.** Stephan am 2026-12-08: Er hatte
+    ``"Elementanfrage über HaBeFa"`` in der einfachen Suche benutzt,
+    den Ausdruck herauskopiert und in die ausführliche Suche
+    eingesetzt – der naheliegendste Weg, eine Suche zu verfeinern,
+    die man schon hat.
+
+    Daraus wurde ein doppelt eingefasster Wert, und die Suche machte
+    aus der einen Phrase drei einzeln verknüpfte Wörter – wobei an
+    das letzte noch ein Schwanz aus übrig gebliebenen
+    Anführungszeichen geriet. Dieses Beispiel steht hier bewusst
+    nicht wörtlich: Die Folge aus mehreren Anführungszeichen würde
+    diesen Docstring beenden. *Derselbe Stolperstein, nur eine Ebene
+    höher.*
+
+    **Das Tückische ist, dass dabei nichts kaputtgeht.** Es kommen
+    Treffer, nur die falschen: 328 statt 316. Wer die beiden Zahlen
+    nicht zufällig nebeneinander sieht, hält das Ergebnis für
+    richtig – und in einem Archiv ist eine zu lange Trefferliste
+    genauso unbrauchbar wie eine zu kurze.
+
+    **Wer selbst Anführungszeichen setzt, meint sie auch so.** Dann
+    bleibt der Wert, wie er ist; die Suchsprache steht ja unter dem
+    Formular und lädt zum Mitschreiben ein. Nur was gar keine trägt,
+    bekommt welche.
+    """
     wert = wert.strip()
     if not wert:
         return ""
+    if '"' in wert:
+        return wert
     return f'"{wert}"' if " " in wert else wert
 
 

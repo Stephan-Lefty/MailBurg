@@ -49,6 +49,21 @@ die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
   Qt-Element, das seine Stelle behält — es wird ja keine Seite neu
   geladen.
 
+- **Ein Suchausdruck aus der einfachen Suche überlebt den Umzug in die
+  ausführliche.** Wer `"Elementanfrage über HaBeFa"` dort hineinkopierte,
+  bekam andere Treffer als in der einfachen Suche: Die Maske setzte noch
+  einmal Anführungszeichen darum, und aus der einen Phrase wurden drei
+  einzeln mit UND verknüpfte Wörter.
+
+  **Nichts davon stürzte ab** — es kamen Treffer, nur die falschen: 328
+  statt 316. Eine Phrase verlangt die Wörter direkt hintereinander und
+  kann deshalb nie gleich viele Treffer liefern wie ein einzelnes Wort
+  daraus. Dass beide Suchen dieselbe Zahl meldeten, war der Hinweis —
+  und er kam von Stephan aus dem Firmenarchiv.
+
+  *In einem Archiv ist eine zu lange Trefferliste genauso unbrauchbar
+  wie eine zu kurze, und man sieht ihr nichts an.*
+
 - **Beim Wechsel der Mail wird nur noch die rechte Spalte getauscht.**
   Vorher lud jeder Klick die ganze Seite neu — Werkzeugleiste,
   Suchfeld, fünfzig Trefferzeilen, Vorschau. Stephan: *»Das sieht
