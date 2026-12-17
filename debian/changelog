@@ -14,7 +14,7 @@ mailburg (1.9.4) unstable; urgency=medium
     gepackten Fassung startete der PDF-Betrachter sonst nicht.
     Gemeldet von joka63 unter NixOS.
 
- -- Stephan Roesner <noreply@github.com>  Mon, 07 Dec 2026 09:00:00 +0100
+ -- Stephan Roesner <noreply@github.com>  Thu, 17 Dec 2026 11:00:00 +0100
 
 mailburg (1.9.3) unstable; urgency=medium
 
